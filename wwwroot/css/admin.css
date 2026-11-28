@@ -1,0 +1,348 @@
+/* ==========================================================================
+   admin.css — Admin panel layout and component styles
+   Extends site.css design tokens; does NOT redefine them.
+   ========================================================================== */
+
+/* ── Admin body / shell ──────────────────────────────────────────────────── */
+.admin-body {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--bg-page);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.admin-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background-color: var(--bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 200;
+    transition: transform var(--transition-med);
+    border-right: 1px solid rgba(254, 215, 165, 0.10);
+    overflow-y: auto;
+}
+
+.admin-sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-5);
+    border-bottom: 1px solid rgba(254, 215, 165, 0.10);
+    flex-shrink: 0;
+}
+
+.admin-sidebar__brand-icon {
+    width: 34px;
+    height: 34px;
+    background-color: var(--clr-cream);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.admin-sidebar__brand-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--clr-cream);
+    display: block;
+}
+
+.admin-sidebar__brand-sub {
+    font-size: 0.65rem;
+    color: rgba(254, 215, 165, 0.55);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: block;
+}
+
+/* ── Admin nav ───────────────────────────────────────────────────────────── */
+.admin-nav {
+    padding: var(--space-4) var(--space-3);
+    flex: 1;
+}
+
+.admin-nav__section-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(254, 215, 165, 0.35);
+    padding: var(--space-4) var(--space-3) var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.admin-nav__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3);
+    border-radius: var(--radius-md);
+    color: rgba(254, 215, 165, 0.7);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+    margin-bottom: 2px;
+}
+
+.admin-nav__link:hover {
+    background-color: rgba(254, 215, 165, 0.08);
+    color: var(--clr-cream);
+}
+
+.admin-nav__link.active {
+    background-color: rgba(254, 215, 165, 0.14);
+    color: var(--clr-cream);
+    font-weight: 600;
+}
+
+.admin-nav__icon {
+    width: 20px;
+    text-align: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+/* ── Sidebar footer ──────────────────────────────────────────────────────── */
+.admin-sidebar__footer {
+    padding: var(--space-4) var(--space-4);
+    border-top: 1px solid rgba(254, 215, 165, 0.10);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.admin-theme-btn {
+    width: 100%;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    font-size: 0.8rem;
+    font-family: var(--font-body);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.admin-theme-label {
+    font-size: 0.8rem;
+    color: rgba(254, 215, 165, 0.7);
+}
+
+.admin-sidebar__logout {
+    display: block;
+    text-align: center;
+    font-size: 0.8rem;
+    color: rgba(254, 215, 165, 0.5);
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.admin-sidebar__logout:hover {
+    color: #E08080;
+    background-color: rgba(224, 128, 128, 0.08);
+}
+
+/* ── Admin main area ─────────────────────────────────────────────────────── */
+.admin-main {
+    margin-left: 240px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* ── Top bar ─────────────────────────────────────────────────────────────── */
+.admin-topbar {
+    height: 60px;
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: var(--space-6);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    gap: var(--space-4);
+}
+
+.admin-topbar__menu-btn {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-size: 1.25rem;
+    cursor: pointer;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    transition: background-color var(--transition-fast);
+}
+.admin-topbar__menu-btn:hover {
+    background-color: var(--bg-overlay);
+}
+
+.admin-topbar__title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+}
+
+.admin-topbar__user {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.admin-topbar__user-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.admin-topbar__user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--clr-navy);
+    color: var(--clr-cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+[data-theme="dark"] .admin-topbar__user-avatar {
+    background-color: var(--clr-primary);
+}
+
+/* ── Admin content area ──────────────────────────────────────────────────── */
+.admin-content {
+    padding: var(--space-6);
+    flex: 1;
+}
+
+/* ── Admin page header ───────────────────────────────────────────────────── */
+.admin-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    flex-wrap: wrap;
+}
+
+.admin-page-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: var(--space-1);
+}
+
+.admin-page-subtitle {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+/* ── Data table ──────────────────────────────────────────────────────────── */
+.data-table-wrap {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.data-table th {
+    background-color: var(--bg-card-alt);
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+.data-table td {
+    padding: var(--space-3) var(--space-4);
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+}
+
+.data-table tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table tr:hover td {
+    background-color: var(--bg-overlay);
+}
+
+.data-table__empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: var(--space-12) var(--space-4);
+    font-size: 0.875rem;
+}
+
+/* ── Admin stats grid ────────────────────────────────────────────────────── */
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-5);
+    margin-bottom: var(--space-8);
+}
+
+/* ── Responsive (admin) ──────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+    .admin-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+    .admin-sidebar {
+        transform: translateX(-100%);
+    }
+    .admin-sidebar.open {
+        transform: translateX(0);
+        box-shadow: var(--shadow-lg);
+    }
+    .admin-main {
+        margin-left: 0;
+    }
+    .admin-topbar__menu-btn {
+        display: flex;
+    }
+    .admin-stats {
+        grid-template-columns: 1fr 1fr;
+    }
+    .admin-content {
+        padding: var(--space-4);
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-stats { grid-template-columns: 1fr; }
+    .admin-page-header { flex-direction: column; }
+}
