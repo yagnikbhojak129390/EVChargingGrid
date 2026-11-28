@@ -1,0 +1,219 @@
+@{
+    ViewData["Title"] = "Driver Dashboard";
+}
+
+<section class="section-sm">
+    <div class="container">
+        <!-- Dashboard Header -->
+        <div class="flex-between mb-8 flex-wrap gap-4 align-end">
+            <div>
+                <p class="section-label">Driver Portal</p>
+                <h1 style="font-size: 1.85rem;" id="dash-greeting" class="mb-1">Welcome back</h1>
+                <p class="text-muted">Monitor active charging sessions, check grid status, and reserve station slots.</p>
+            </div>
+            <div class="flex gap-3">
+                <a href="/booking" class="btn btn-primary" id="dash-book-btn">⚡ Book Charging Slot</a>
+                <a href="/my-bookings" class="btn btn-outline" id="dash-my-bookings-btn">📅 My Bookings</a>
+            </div>
+        </div>
+
+        <!-- 4 KPI Stat Counters -->
+        <div class="grid grid-4 gap-4 mb-8" id="dash-stats-grid">
+            <div class="card p-4">
+                <div class="text-xs uppercase fw-600 text-muted mb-1">Available Stations</div>
+                <div class="stat-value" id="stat-avail-stations">—</div>
+                <div class="text-xs text-muted mt-1" id="stat-avail-stations-sub">Active hubs online</div>
+            </div>
+            <div class="card p-4">
+                <div class="text-xs uppercase fw-600 text-muted mb-1">Available Slots</div>
+                <div class="stat-value" id="stat-avail-slots">—</div>
+                <div class="text-xs text-muted mt-1" id="stat-avail-slots-sub">AC &amp; DC fast bays</div>
+            </div>
+            <div class="card p-4">
+                <div class="text-xs uppercase fw-600 text-muted mb-1">Active Booking</div>
+                <div class="stat-value" id="stat-active-booking">—</div>
+                <div class="text-xs text-muted mt-1" id="stat-active-booking-sub">Upcoming session</div>
+            </div>
+            <div class="card p-4">
+                <div class="text-xs uppercase fw-600 text-muted mb-1">Grid Status</div>
+                <div class="stat-value" id="stat-grid-status" style="font-size: 1.4rem;">Normal</div>
+                <div class="text-xs text-muted mt-1" id="stat-grid-sub">Substations stable</div>
+            </div>
+        </div>
+
+        <!-- Current Booking Section -->
+        <div class="mb-8">
+            <div class="card p-6" id="dash-current-booking-card" style="border-left: 4px solid var(--clr-accent);">
+                <p class="text-muted">Checking active charging session...</p>
+            </div>
+        </div>
+
+        <!-- Two-column: Available Stations & Recent Bookings -->
+        <div class="grid grid-2 gap-6">
+            <!-- Available Stations -->
+            <div class="card p-6">
+                <div class="flex-between mb-4">
+                    <h2 style="font-size: 1.2rem;">Available Charging Stations</h2>
+                    <a href="/stations" class="btn btn-outline btn-sm">Browse All →</a>
+                </div>
+                <div id="dash-stations-list" class="flex-column gap-3">
+                    <p class="text-muted">Loading stations...</p>
+                </div>
+            </div>
+
+            <!-- Recent Bookings -->
+            <div class="card p-6">
+                <div class="flex-between mb-4">
+                    <h2 style="font-size: 1.2rem;">Recent Bookings</h2>
+                    <a href="/my-bookings" class="btn btn-outline btn-sm">Full History →</a>
+                </div>
+                <div id="dash-recent-bookings-list" class="flex-column gap-3">
+                    <p class="text-muted">Loading bookings...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    if (!data.isLoggedIn()) {
+        window.location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname);
+        return;
+    }
+
+    var session = data.getSession();
+    var user = data.getUserById(session.id) || session;
+
+    // Greeting
+    var firstName = (user.fullName || 'Driver').split(' ')[0];
+    document.getElementById('dash-greeting').textContent = 'Welcome back, ' + firstName;
+
+    renderDashboardData();
+
+    function renderDashboardData() {
+        var stations = data.getStations();
+        var bookings = data.getBookingsByUser(session.id);
+        var transformers = data.getTransformers();
+
+        // 1. Stats calculation
+        var activeStations = stations.filter(function (s) { return s.status === 'Active'; });
+        var totalAvailableSlots = 0;
+        stations.forEach(function (s) {
+            totalAvailableSlots += data.getAvailableSlotCount(s.id);
+        });
+
+        var confirmedBookings = bookings.filter(function (b) { return b.status === 'Confirmed'; });
+
+        // Overall grid status
+        var totalCap = transformers.reduce(function (sum, t) { return sum + t.capacityKw; }, 0);
+        var totalLoad = transformers.reduce(function (sum, t) { return sum + t.currentLoadKw; }, 0);
+        var avgLoadPct = totalCap > 0 ? Math.round((totalLoad / totalCap) * 100) : 50;
+
+        document.getElementById('stat-avail-stations').textContent = activeStations.length;
+        document.getElementById('stat-avail-stations-sub').textContent = stations.length + ' hubs in network';
+
+        document.getElementById('stat-avail-slots').textContent = totalAvailableSlots;
+        document.getElementById('stat-avail-slots-sub').textContent = 'Ready for plug-in';
+
+        document.getElementById('stat-active-booking').textContent = confirmedBookings.length > 0 ? confirmedBookings.length + ' Active' : 'None';
+        document.getElementById('stat-active-booking-sub').textContent = confirmedBookings.length > 0 ? 'Next session locked' : 'No reservation';
+
+        var gridStatusEl = document.getElementById('stat-grid-status');
+        var gridSubEl = document.getElementById('stat-grid-sub');
+        if (avgLoadPct > 85) {
+            gridStatusEl.textContent = 'High Load (' + avgLoadPct + '%)';
+            gridSubEl.textContent = 'Throttling in effect';
+        } else if (avgLoadPct > 70) {
+            gridStatusEl.textContent = 'Moderate (' + avgLoadPct + '%)';
+            gridSubEl.textContent = 'Normal distribution';
+        } else {
+            gridStatusEl.textContent = 'Normal (' + avgLoadPct + '%)';
+            gridSubEl.textContent = 'Optimal grid capacity';
+        }
+
+        // 2. Current Booking Highlight Card
+        var currentBookingEl = document.getElementById('dash-current-booking-card');
+        if (confirmedBookings.length > 0) {
+            var active = confirmedBookings[0];
+            var activeStation = data.getStationById(active.stationId);
+            var activeSlot = data.getSlotById(active.slotId);
+            var startDt = new Date(active.scheduledStart || active.startTime || Date.now()).toLocaleString([], {
+                dateStyle: 'medium', timeStyle: 'short'
+            });
+
+            currentBookingEl.innerHTML =
+                '<div class="flex-between mb-3 flex-wrap gap-2">' +
+                    '<div>' +
+                        '<span class="text-xs uppercase fw-700 text-muted" style="letter-spacing:0.06em;">Current Confirmed Booking</span>' +
+                        '<h3 style="font-size:1.3rem;" class="mt-1 mb-0">' + (activeStation ? activeStation.name : active.stationName || 'Charging Hub') + '</h3>' +
+                    '</div>' +
+                    '<span class="badge badge-success">Confirmed · Ready</span>' +
+                '</div>' +
+                '<div class="grid grid-4 gap-4 p-3 card-alt mb-4" style="border-radius:var(--radius-sm);">' +
+                    '<div><span class="text-xs text-muted d-block">Booking Reference</span><span class="font-mono fw-600 text-sm">' + active.id + '</span></div>' +
+                    '<div><span class="text-xs text-muted d-block">Bay Details</span><span class="fw-600 text-sm">' + (activeSlot ? 'Slot #' + activeSlot.slotNumber + ' (' + activeSlot.chargerType + ')' : active.slotLabel || 'Bay Allocated') + '</span></div>' +
+                    '<div><span class="text-xs text-muted d-block">Scheduled Time</span><span class="fw-600 text-sm">' + startDt + '</span></div>' +
+                    '<div><span class="text-xs text-muted d-block">Vehicle</span><span class="fw-600 text-sm">' + (active.vehiclePlate || user.vehicleNumber || 'EV') + '</span></div>' +
+                '</div>' +
+                '<div class="flex-between flex-wrap gap-3">' +
+                    '<span class="text-xs text-muted">Please arrive within 10 minutes of your allocated reservation time.</span>' +
+                    '<div class="flex gap-2">' +
+                        '<a href="/my-bookings" class="btn btn-outline btn-sm">Manage in My Bookings</a>' +
+                    '</div>' +
+                '</div>';
+        } else {
+            currentBookingEl.innerHTML =
+                '<div class="flex-between flex-wrap gap-4 align-center">' +
+                    '<div>' +
+                        '<h3 style="font-size:1.15rem;" class="mb-1">No Active Charging Booking</h3>' +
+                        '<p class="text-muted text-sm mb-0">You currently do not have any scheduled charging sessions reserved.</p>' +
+                    '</div>' +
+                    '<a href="/booking" class="btn btn-primary btn-sm">Reserve a Slot Now →</a>' +
+                '</div>';
+        }
+
+        // 3. Available Stations List
+        var stationsListEl = document.getElementById('dash-stations-list');
+        stationsListEl.innerHTML = stations.map(function (s) {
+            var freeSlots = data.getAvailableSlotCount(s.id);
+            var isAvail = freeSlots > 0;
+            return '<div class="p-3 card-alt flex-between align-center" style="border-radius:var(--radius-sm); border:1px solid var(--border-color);">' +
+                '<div>' +
+                    '<div class="fw-600 text-sm">' + s.name + '</div>' +
+                    '<div class="text-xs text-muted">' + s.location + ' · ' + s.fastChargerCount + ' Fast / ' + s.normalChargerCount + ' AC</div>' +
+                '</div>' +
+                '<div class="flex gap-3 align-center">' +
+                    '<span class="text-xs fw-600 ' + (isAvail ? 'text-success' : 'text-danger') + '">' + freeSlots + ' / ' + s.totalSlots + ' Free</span>' +
+                    '<a href="/stations/details?id=' + s.id + '" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.75rem;">View</a>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        // 4. Recent Bookings List
+        var recentListEl = document.getElementById('dash-recent-bookings-list');
+        var recent = bookings.slice(-4).reverse();
+        if (recent.length === 0) {
+            recentListEl.innerHTML = '<div class="py-4 text-center text-muted text-sm">No bookings recorded yet.</div>';
+        } else {
+            recentListEl.innerHTML = recent.map(function (b) {
+                var st = data.getStationById(b.stationId);
+                var dt = new Date(b.scheduledStart || b.startTime || b.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' });
+                var badgeClass = b.status === 'Confirmed' ? 'badge-success' : (b.status === 'Completed' ? 'badge-primary' : 'badge-danger');
+                return '<div class="p-3 card-alt flex-between align-center" style="border-radius:var(--radius-sm); border:1px solid var(--border-color);">' +
+                    '<div>' +
+                        '<div class="fw-600 text-sm">' + (st ? st.name : b.stationName || 'Charging Station') + '</div>' +
+                        '<div class="text-xs text-muted">' + (b.slotLabel || 'Slot') + ' · ' + dt + ' · ' + b.durationMinutes + ' min</div>' +
+                    '</div>' +
+                    '<span class="badge ' + badgeClass + '">' + b.status + '</span>' +
+                '</div>';
+            }).join('');
+        }
+    }
+});
+</script>
+}

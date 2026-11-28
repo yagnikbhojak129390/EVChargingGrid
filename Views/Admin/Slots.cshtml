@@ -1,0 +1,272 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Manage Charging Slots";
+}
+
+<div class="flex-between mb-6 flex-wrap gap-4">
+    <div>
+        <h1 style="font-size: 1.75rem;" class="mb-1">Charging Slots</h1>
+        <p class="text-muted">Configure hardware connectors, charger power ratings, and slot availability.</p>
+    </div>
+    <button class="btn btn-primary" id="open-slot-modal-btn">➕ Add New Slot</button>
+</div>
+
+<!-- Filter toolbar -->
+<div class="card p-4 mb-6">
+    <div class="flex-between flex-wrap gap-4">
+        <div class="flex gap-3 align-center">
+            <label class="form-label mb-0" for="station-filter">Filter by Station:</label>
+            <select id="station-filter" class="form-control" style="min-width:220px;"></select>
+        </div>
+        <div class="flex gap-3 align-center">
+            <label class="form-label mb-0" for="status-filter">Status:</label>
+            <select id="status-filter" class="form-control" style="min-width:160px;">
+                <option value="All">All Statuses</option>
+                <option value="Available">Available</option>
+                <option value="Occupied">Occupied</option>
+                <option value="Reserved">Reserved</option>
+                <option value="Offline">Offline</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div id="slot-alert" class="alert d-none mb-4" role="alert"></div>
+
+<!-- Slots Table -->
+<div class="card p-6">
+    <div id="slots-table-container" class="table-responsive">
+        <p class="text-muted">Loading slots...</p>
+    </div>
+</div>
+
+<!-- Slot Modal -->
+<div id="slot-modal" class="modal-backdrop d-none" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:var(--space-4);">
+    <div class="card p-6" style="max-width:500px;width:100%;">
+        <div class="flex-between mb-4">
+            <h2 id="slot-modal-title" style="font-size:1.25rem;">Add New Slot</h2>
+            <button class="btn btn-outline btn-sm" id="close-slot-modal-btn" style="padding:4px 8px;">✕</button>
+        </div>
+        <form id="slot-form">
+            <input type="hidden" id="slot-id" />
+            <div class="form-group mb-3">
+                <label class="form-label" for="slot-station">Station</label>
+                <select id="slot-station" class="form-control" required></select>
+            </div>
+            <div class="grid grid-2 gap-3 mb-3">
+                <div class="form-group">
+                    <label class="form-label" for="slot-number">Slot Number</label>
+                    <input type="number" id="slot-number" class="form-control" required min="1" max="50" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="slot-type">Charger Type</label>
+                    <select id="slot-type" class="form-control">
+                        <option value="Fast">Fast (DC)</option>
+                        <option value="Normal">Normal (AC)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-2 gap-3 mb-3">
+                <div class="form-group">
+                    <label class="form-label" for="slot-power">Power (kW)</label>
+                    <input type="number" id="slot-power" class="form-control" required min="3" max="350" step="0.5" value="50" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="slot-connector">Connector Type</label>
+                    <select id="slot-connector" class="form-control">
+                        <option value="CCS">CCS 2</option>
+                        <option value="CHAdeMO">CHAdeMO</option>
+                        <option value="Type2">Type 2 AC</option>
+                        <option value="GB/T">GB/T</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group mb-4">
+                <label class="form-label" for="slot-status">Status</label>
+                <select id="slot-status" class="form-control">
+                    <option value="Available">Available</option>
+                    <option value="Occupied">Occupied</option>
+                    <option value="Reserved">Reserved</option>
+                    <option value="Offline">Offline</option>
+                </select>
+            </div>
+            <div class="flex-between">
+                <button type="button" class="btn btn-outline" id="cancel-slot-modal-btn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Slot</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    var modal = document.getElementById('slot-modal');
+    var form = document.getElementById('slot-form');
+    var alertBox = document.getElementById('slot-alert');
+    var stationFilter = document.getElementById('station-filter');
+    var statusFilter = document.getElementById('status-filter');
+
+    populateStationsFilter();
+    renderSlots();
+
+    document.getElementById('open-slot-modal-btn').addEventListener('click', function () { openModal(null); });
+    document.getElementById('close-slot-modal-btn').addEventListener('click', closeModal);
+    document.getElementById('cancel-slot-modal-btn').addEventListener('click', closeModal);
+
+    stationFilter.addEventListener('change', renderSlots);
+    statusFilter.addEventListener('change', renderSlots);
+
+    function populateStationsFilter() {
+        var stations = data.getStations();
+        var html = '<option value="All">All Stations (' + stations.length + ')</option>';
+        stations.forEach(function (s) {
+            html += '<option value="' + s.id + '">' + s.name + '</option>';
+        });
+        stationFilter.innerHTML = html;
+
+        var slotStationSelect = document.getElementById('slot-station');
+        slotStationSelect.innerHTML = stations.map(function (s) {
+            return '<option value="' + s.id + '">' + s.name + '</option>';
+        }).join('');
+    }
+
+    function openModal(slot) {
+        if (slot) {
+            document.getElementById('slot-modal-title').textContent = 'Edit Slot #' + slot.slotNumber;
+            document.getElementById('slot-id').value = slot.id;
+            document.getElementById('slot-station').value = slot.stationId;
+            document.getElementById('slot-number').value = slot.slotNumber;
+            document.getElementById('slot-type').value = slot.chargerType;
+            document.getElementById('slot-power').value = slot.powerKw;
+            document.getElementById('slot-connector').value = slot.connectorType;
+            document.getElementById('slot-status').value = slot.status;
+        } else {
+            document.getElementById('slot-modal-title').textContent = 'Add New Slot';
+            form.reset();
+            document.getElementById('slot-id').value = '';
+            var currentStationVal = stationFilter.value !== 'All' ? stationFilter.value : '';
+            if (currentStationVal) {
+                document.getElementById('slot-station').value = currentStationVal;
+            }
+        }
+        modal.classList.remove('d-none');
+    }
+
+    function closeModal() {
+        modal.classList.add('d-none');
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('slot-id').value;
+        var stationId = document.getElementById('slot-station').value;
+        var slotNum = parseInt(document.getElementById('slot-number').value, 10);
+        var type = document.getElementById('slot-type').value;
+        var power = parseFloat(document.getElementById('slot-power').value);
+        var connector = document.getElementById('slot-connector').value;
+        var status = document.getElementById('slot-status').value;
+
+        if (id) {
+            var existing = data.getSlotById(id);
+            if (existing) {
+                existing.stationId = stationId;
+                existing.slotNumber = slotNum;
+                existing.chargerType = type;
+                existing.powerKw = power;
+                existing.connectorType = connector;
+                existing.status = status;
+                data.updateSlot(existing);
+                showAlert('Slot updated successfully.', 'success');
+            }
+        } else {
+            var newSlot = {
+                id: 'slot-' + stationId + '-' + (slotNum < 10 ? '0' + slotNum : slotNum),
+                stationId: stationId,
+                slotNumber: slotNum,
+                chargerType: type,
+                powerKw: power,
+                status: status,
+                connectorType: connector
+            };
+            data.addSlot(newSlot);
+            showAlert('New slot created successfully.', 'success');
+        }
+
+        closeModal();
+        renderSlots();
+    });
+
+    function showAlert(msg, type) {
+        alertBox.textContent = msg;
+        alertBox.className = 'alert alert-' + type + ' mb-4';
+        setTimeout(function () { alertBox.className = 'alert d-none mb-4'; }, 3500);
+    }
+
+    function renderSlots() {
+        var selectedStation = stationFilter.value;
+        var selectedStatus = statusFilter.value;
+        var slots = data.getSlots();
+
+        if (selectedStation !== 'All') {
+            slots = slots.filter(function (s) { return s.stationId === selectedStation; });
+        }
+        if (selectedStatus !== 'All') {
+            slots = slots.filter(function (s) { return s.status === selectedStatus; });
+        }
+
+        var container = document.getElementById('slots-table-container');
+        if (slots.length === 0) {
+            container.innerHTML = '<div class="py-6 text-center text-muted">No slots match the current filter criteria.</div>';
+            return;
+        }
+
+        var html = '<table class="table"><thead><tr>' +
+            '<th>Slot #</th><th>Station</th><th>Charger Type</th><th>Power</th><th>Connector</th><th>Status</th><th>Actions</th>' +
+            '</tr></thead><tbody>';
+
+        slots.forEach(function (sl) {
+            var st = data.getStationById(sl.stationId);
+            var badgeClass = sl.status === 'Available' ? 'badge-success' : (sl.status === 'Occupied' ? 'badge-primary' : (sl.status === 'Reserved' ? 'badge-warning' : 'badge-danger'));
+
+            html += '<tr>' +
+                '<td class="fw-600">Slot #' + sl.slotNumber + '</td>' +
+                '<td>' + (st ? st.name : sl.stationId) + '</td>' +
+                '<td><span class="badge ' + (sl.chargerType === 'Fast' ? 'badge-accent' : 'badge-outline') + '">' + sl.chargerType + '</span></td>' +
+                '<td>' + sl.powerKw + ' kW</td>' +
+                '<td>' + sl.connectorType + '</td>' +
+                '<td><span class="badge ' + badgeClass + '">' + sl.status + '</span></td>' +
+                '<td>' +
+                    '<button class="btn btn-sm btn-outline edit-slot-btn mr-2" data-id="' + sl.id + '">Edit</button> ' +
+                    '<button class="btn btn-sm btn-outline-danger delete-slot-btn" data-id="' + sl.id + '">Delete</button>' +
+                '</td>' +
+            '</tr>';
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('.edit-slot-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var sl = data.getSlotById(this.getAttribute('data-id'));
+                if (sl) openModal(sl);
+            });
+        });
+
+        container.querySelectorAll('.delete-slot-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = this.getAttribute('data-id');
+                if (confirm('Are you sure you want to remove this slot?')) {
+                    data.deleteSlot(id);
+                    showAlert('Slot deleted.', 'info');
+                    renderSlots();
+                }
+            });
+        });
+    }
+});
+</script>
+}

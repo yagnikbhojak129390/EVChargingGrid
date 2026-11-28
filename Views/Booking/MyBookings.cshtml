@@ -1,0 +1,172 @@
+@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<section class="section-sm">
+    <div class="container">
+        <!-- Header -->
+        <div class="flex-between mb-8 flex-wrap gap-4 align-end">
+            <div>
+                <p class="section-label">Driver Portal</p>
+                <h1 style="font-size: 1.85rem;" class="mb-1">My Charging Bookings</h1>
+                <p class="text-muted">Manage scheduled sessions, review past charges, and cancel upcoming reservations.</p>
+            </div>
+            <a href="/booking" class="btn btn-primary" id="new-booking-btn">⚡ Book New Slot</a>
+        </div>
+
+        <div id="my-bookings-alert" class="alert d-none mb-4" role="alert"></div>
+
+        <!-- Filter Tabs -->
+        <div class="card p-2 mb-6" style="display:inline-flex; width:auto; border-radius:var(--radius-md);">
+            <div class="flex gap-1" role="tablist">
+                <button class="btn btn-sm btn-primary tab-btn active" data-tab="upcoming">Upcoming</button>
+                <button class="btn btn-sm btn-ghost tab-btn" data-tab="active">Active Sessions</button>
+                <button class="btn btn-sm btn-ghost tab-btn" data-tab="completed">Completed</button>
+                <button class="btn btn-sm btn-ghost tab-btn" data-tab="cancelled">Cancelled</button>
+                <button class="btn btn-sm btn-ghost tab-btn" data-tab="all">All Bookings</button>
+            </div>
+        </div>
+
+        <!-- Bookings Container -->
+        <div class="card p-6">
+            <div id="my-bookings-table-container" class="table-responsive">
+                <p class="text-muted">Loading reservations...</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    if (!data.isLoggedIn()) {
+        window.location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname);
+        return;
+    }
+
+    var session = data.getSession();
+    var alertBox = document.getElementById('my-bookings-alert');
+    var container = document.getElementById('my-bookings-table-container');
+    // var activeTab = 'upcoming';
+    var activeTab = 'all';
+
+
+    renderBookings();
+
+    // Tab buttons
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('.tab-btn').forEach(function (b) {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-ghost');
+            });
+            this.classList.remove('btn-ghost');
+            this.classList.add('btn-primary', 'active');
+
+            activeTab = this.getAttribute('data-tab');
+            renderBookings();
+        });
+    });
+
+    function showAlert(msg, type) {
+        alertBox.textContent = msg;
+        alertBox.className = 'alert alert-' + type + ' mb-4';
+        setTimeout(function () { alertBox.className = 'alert d-none mb-4'; }, 4000);
+    }
+
+    function renderBookings() {
+        var allBookings = data.getBookingsByUser(session.id);
+        var now = new Date();
+
+        // Filter based on tab
+        var filtered = allBookings.filter(function (b) {
+            var startTime = new Date(b.scheduledStart || b.startTime || b.createdAt);
+            var isFuture = startTime >= now;
+
+            if (activeTab === 'upcoming') {
+                return b.status === 'Confirmed' && isFuture;
+            }
+            if (activeTab === 'active') {
+                return b.status === 'Confirmed' && !isFuture;
+            }
+            if (activeTab === 'completed') {
+                return b.status === 'Completed';
+            }
+            if (activeTab === 'cancelled') {
+                return b.status === 'Cancelled';
+            }
+            return true; // 'all'
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = '<div class="py-12 text-center text-muted">' +
+                '<p class="mb-3">No ' + activeTab + ' bookings found.</p>' +
+                '<a href="/booking" class="btn btn-outline btn-sm">Reserve a Charging Slot →</a>' +
+            '</div>';
+            return;
+        }
+
+        var html = '<table class="table"><thead><tr>' +
+            '<th>Booking ID</th>' +
+            '<th>Station</th>' +
+            '<th>Slot</th>' +
+            '<th>Date</th>' +
+            '<th>Time</th>' +
+            '<th>Type</th>' +
+            '<th>Status</th>' +
+            '<th>Action</th>' +
+            '</tr></thead><tbody>';
+
+        filtered.forEach(function (b) {
+            var st = data.getStationById(b.stationId);
+            var sl = data.getSlotById(b.slotId);
+            var startDt = new Date(b.scheduledStart || b.startTime || b.createdAt);
+
+            var dateStr = startDt.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+            var timeStr = startDt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            var badgeClass = b.status === 'Confirmed' ? 'badge-success' : (b.status === 'Completed' ? 'badge-primary' : 'badge-danger');
+            var isCancellable = b.status === 'Confirmed';
+
+            html += '<tr>' +
+                '<td class="font-mono fw-700 text-xs">' + b.id + '</td>' +
+                '<td class="fw-600">' + (st ? st.name : b.stationName || b.stationId) + '</td>' +
+                '<td>' + (sl ? 'Slot #' + sl.slotNumber : b.slotLabel || 'Slot') + '</td>' +
+                '<td>' + dateStr + '</td>' +
+                '<td>' + timeStr + ' (' + (b.durationMinutes || 60) + ' min)</td>' +
+                '<td><span class="badge badge-outline">' + (b.chargerType || 'Fast') + ' (' + (b.powerKw || 50) + ' kW)</span></td>' +
+                '<td><span class="badge ' + badgeClass + '">' + b.status + '</span></td>' +
+                '<td>';
+
+            if (isCancellable) {
+                html += '<button class="btn btn-sm btn-outline-danger cancel-booking-btn" data-id="' + b.id + '">Cancel</button>';
+            } else {
+                html += '<span class="text-xs text-muted">—</span>';
+            }
+
+            html += '</td></tr>';
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+
+        // Attach cancel event handlers
+        container.querySelectorAll('.cancel-booking-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var bookingId = this.getAttribute('data-id');
+                if (confirm('Are you sure you want to cancel booking ' + bookingId + '? The slot will be released back to the grid and transformer capacity will be recalculated.')) {
+                    var success = data.cancelBooking(bookingId);
+                    if (success) {
+                        showAlert('Booking ' + bookingId + ' has been cancelled. Slot released to Available and grid load reduced.', 'info');
+                        renderBookings();
+                    }
+                }
+            });
+        });
+    }
+});
+</script>
+}

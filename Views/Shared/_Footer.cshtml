@@ -1,0 +1,52 @@
+@* _Footer.cshtml — Shared site footer *@
+
+<footer class="footer" role="contentinfo">
+    <div class="container">
+        <div class="footer__grid">
+
+            <!-- Brand column -->
+            <div>
+                <div class="footer__brand-name">⚡ EV GRID</div>
+                <p class="footer__tagline">
+                    An IoT-enabled EV charging grid simulation and intelligent slot allocation system.
+                    Designed to balance station utilization and substation transformer loads in real time.
+                </p>
+                <div class="footer__simulation-badge mt-3">
+                    <span class="sim-indicator"></span>
+                    <span class="sim-text">Simulation Mode Active · IoT Telemetry Online</span>
+                </div>
+            </div>
+
+            <!-- Navigation column -->
+            <div>
+                <div class="footer__heading">Navigation</div>
+                <ul class="footer__links">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/stations">Charging Stations</a></li>
+                    <li><a href="/#problem">Grid Challenge</a></li>
+                    <li><a href="/#how-it-works">How It Works</a></li>
+                    <li><a href="/#smart-allocation">Smart Allocation</a></li>
+                    <li><a href="/#grid-monitoring">Grid Monitoring</a></li>
+                    <li><a href="/#station-preview">Station Discovery</a></li>
+                </ul>
+            </div>
+
+            <!-- System column -->
+            <div>
+                <div class="footer__heading">System & Access</div>
+                <ul class="footer__links">
+                    <li><a href="/login">Driver Login</a></li>
+                    <li><a href="/register">Create Account</a></li>
+                    <li><a href="/dashboard">Driver Dashboard</a></li>
+                    <li><a href="/booking">Book a Slot</a></li>
+                    <li><a href="/admin">Grid Admin Panel</a></li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="footer__bottom">
+            <p>EV GRID Simulation &amp; Intelligent Slot Allocation &nbsp;·&nbsp; College .NET Project &nbsp;·&nbsp; &copy; @DateTime.Now.Year EV GRID. All rights reserved.</p>
+        </div>
+    </div>
+</footer>

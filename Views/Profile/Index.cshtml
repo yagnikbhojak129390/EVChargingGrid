@@ -1,0 +1,183 @@
+@{
+    ViewData["Title"] = "User Profile";
+}
+
+<section class="section-sm">
+    <div class="container container-narrow">
+        <div class="mb-6">
+            <p class="section-label">Account</p>
+            <h1 style="font-size: 1.75rem;" class="mb-2">User Profile</h1>
+            <p class="text-muted">Manage your personal details, vehicle specifications, and view your charging history.</p>
+        </div>
+
+        <div id="profile-alert" class="alert d-none mb-4" role="alert"></div>
+
+        <div class="card p-6 mb-6">
+            <h2 style="font-size: 1.25rem;" class="mb-4">Personal & Vehicle Information</h2>
+            <form id="profile-form">
+                <div class="grid grid-2 gap-4 mb-4">
+                    <div class="form-group">
+                        <label class="form-label" for="profile-name">Full Name</label>
+                        <input type="text" id="profile-name" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="profile-email">Email Address</label>
+                        <input type="email" id="profile-email" class="form-control" disabled />
+                        <span class="form-hint">Email cannot be changed</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-2 gap-4 mb-4">
+                    <div class="form-group">
+                        <label class="form-label" for="profile-phone">Phone Number</label>
+                        <input type="tel" id="profile-phone" class="form-control" placeholder="+91 98765 43210" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="profile-role">Account Role</label>
+                        <input type="text" id="profile-role" class="form-control" disabled />
+                    </div>
+                </div>
+
+                <div class="grid grid-2 gap-4 mb-6">
+                    <div class="form-group">
+                        <label class="form-label" for="profile-vehicle">EV Model</label>
+                        <input type="text" id="profile-vehicle" class="form-control" placeholder="e.g. Tata Nexon EV, Tesla Model 3" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="profile-plate">License Plate</label>
+                        <input type="text" id="profile-plate" class="form-control" placeholder="e.g. DL 01 AB 1234" />
+                    </div>
+                </div>
+
+                <div class="flex-between">
+                    <span id="profile-saved-msg" class="text-success fw-600 d-none">✓ Changes saved successfully!</span>
+                    <button type="submit" class="btn btn-primary" id="save-profile-btn">Save Changes</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card p-6">
+            <div class="flex-between mb-4">
+                <h2 style="font-size: 1.25rem;">My Bookings History</h2>
+                <a href="/booking" class="btn btn-outline btn-sm">+ Book Slot</a>
+            </div>
+            <div id="profile-bookings-list">
+                <p class="text-muted">Loading bookings...</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (!window.EVGrid || !window.EVGrid.data) return;
+
+    var session = window.EVGrid.data.getSession();
+    if (!session) {
+        window.location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname);
+        return;
+    }
+
+    var user = window.EVGrid.data.getUserById(session.id);
+    if (!user) {
+        user = window.EVGrid.data.getUserByEmail(session.email);
+    }
+
+    if (user) {
+        document.getElementById('profile-name').value = user.fullName || '';
+        document.getElementById('profile-email').value = user.email || '';
+        document.getElementById('profile-phone').value = user.phone || '';
+        document.getElementById('profile-role').value = user.role || 'User';
+        document.getElementById('profile-vehicle').value = user.vehicleModel || '';
+        document.getElementById('profile-plate').value = user.vehiclePlate || '';
+    }
+
+    // Save profile handler
+    document.getElementById('profile-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var updated = {
+            id: user ? user.id : session.id,
+            fullName: document.getElementById('profile-name').value.trim(),
+            phone: document.getElementById('profile-phone').value.trim(),
+            vehicleModel: document.getElementById('profile-vehicle').value.trim(),
+            vehiclePlate: document.getElementById('profile-plate').value.trim()
+        };
+
+        window.EVGrid.data.updateUser(updated);
+
+        // Update session name if changed
+        var currentSession = window.EVGrid.data.getSession();
+        if (currentSession) {
+            currentSession.fullName = updated.fullName;
+            sessionStorage.setItem('evgrid-session', JSON.stringify(currentSession));
+            if (window.EVGrid.app && window.EVGrid.app.updateNavAuth) {
+                window.EVGrid.app.updateNavAuth();
+            }
+        }
+
+        var savedMsg = document.getElementById('profile-saved-msg');
+        savedMsg.classList.remove('d-none');
+        setTimeout(function () {
+            savedMsg.classList.add('d-none');
+        }, 3000);
+    });
+
+    // Render bookings
+    renderUserBookings();
+
+    function renderUserBookings() {
+        var bookings = window.EVGrid.data.getBookingsByUser(session.id);
+        var container = document.getElementById('profile-bookings-list');
+
+        if (!bookings || bookings.length === 0) {
+            container.innerHTML = '<div class="empty-state text-center py-6"><p class="text-muted mb-3">No bookings made yet.</p><a href="/stations" class="btn btn-outline btn-sm">Browse Stations</a></div>';
+            return;
+        }
+
+        var html = '<div class="table-responsive"><table class="table"><thead><tr>' +
+            '<th>Station</th><th>Slot</th><th>Start Time</th><th>Duration</th><th>Energy</th><th>Status</th><th>Action</th>' +
+            '</tr></thead><tbody>';
+
+        bookings.slice().reverse().forEach(function (b) {
+            var st = window.EVGrid.data.getStationById(b.stationId);
+            var sl = window.EVGrid.data.getSlotById(b.slotId);
+            var stationName = st ? st.name : b.stationId;
+            var slotLabel = sl ? ('Slot #' + sl.slotNumber + ' (' + sl.chargerType + ')') : b.slotId;
+            var dateStr = new Date(b.scheduledStart || b.startTime || b.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+            var badgeClass = b.status === 'Confirmed' ? 'badge-success' : (b.status === 'Completed' ? 'badge-primary' : 'badge-danger');
+
+            html += '<tr>' +
+                '<td class="fw-600">' + stationName + '</td>' +
+                '<td>' + slotLabel + '</td>' +
+                '<td>' + dateStr + '</td>' +
+                '<td>' + b.durationMinutes + ' min</td>' +
+                '<td>' + (b.estimatedEnergyKwh || '—') + ' kWh</td>' +
+                '<td><span class="badge ' + badgeClass + '">' + b.status + '</span></td>' +
+                '<td>';
+
+            if (b.status === 'Confirmed') {
+                html += '<button class="btn btn-sm btn-outline-danger cancel-booking-btn" data-id="' + b.id + '">Cancel</button>';
+            } else {
+                html += '<span class="text-muted text-xs">—</span>';
+            }
+
+            html += '</td></tr>';
+        });
+
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('.cancel-booking-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var bookingId = this.getAttribute('data-id');
+                if (confirm('Are you sure you want to cancel this booking?')) {
+                    window.EVGrid.data.cancelBooking(bookingId);
+                    renderUserBookings();
+                }
+            });
+        });
+    }
+});
+</script>
+}

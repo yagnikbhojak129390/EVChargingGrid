@@ -1,0 +1,264 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Manage Stations";
+}
+
+<div class="flex-between mb-6 flex-wrap gap-4">
+    <div>
+        <h1 style="font-size: 1.75rem;" class="mb-1">Charging Stations</h1>
+        <p class="text-muted">Register, edit, monitor, and configure EV charging hubs.</p>
+    </div>
+    <button class="btn btn-primary" id="open-station-modal-btn">➕ Add New Station</button>
+</div>
+
+<!-- Alert Banner -->
+<div id="station-alert" class="alert d-none mb-4" role="alert"></div>
+
+<!-- Stations Table -->
+<div class="card p-6">
+    <div id="stations-table-container" class="table-responsive">
+        <p class="text-muted">Loading stations...</p>
+    </div>
+</div>
+
+<!-- Station Modal (Add / Edit) -->
+<div id="station-modal" class="modal-backdrop d-none" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:var(--space-4);">
+    <div class="card p-6" style="max-width:550px;width:100%;max-height:90vh;overflow-y:auto;">
+        <div class="flex-between mb-4">
+            <h2 id="modal-title" style="font-size:1.25rem;">Add New Station</h2>
+            <button class="btn btn-outline btn-sm" id="close-modal-btn" style="padding:4px 8px;">✕</button>
+        </div>
+        <form id="station-form">
+            <input type="hidden" id="station-id" />
+            <div class="form-group mb-3">
+                <label class="form-label" for="station-name">Station Name</label>
+                <input type="text" id="station-name" class="form-control" required placeholder="e.g. Central Metro Hub" />
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="station-location">Location / Area</label>
+                <input type="text" id="station-location" class="form-control" required placeholder="e.g. Downtown Metro Station" />
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="station-address">Full Physical Address</label>
+                <input type="text" id="station-address" class="form-control" required placeholder="e.g. 45 Metro Blvd, Terminal 2" />
+            </div>
+            <div class="grid grid-2 gap-3 mb-3">
+                <div class="form-group">
+                    <label class="form-label" for="station-transformer">Transformer Substation</label>
+                    <select id="station-transformer" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="station-capacity">Max Capacity (kW)</label>
+                    <input type="number" id="station-capacity" class="form-control" required min="10" step="5" value="100" />
+                </div>
+            </div>
+            <div class="grid grid-2 gap-3 mb-3">
+                <div class="form-group">
+                    <label class="form-label" for="station-status">Operational Status</label>
+                    <select id="station-status" class="form-control">
+                        <option value="Active">Active</option>
+                        <option value="Maintenance">Maintenance</option>
+                        <option value="Offline">Offline</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="station-slots-count">Number of Slots</label>
+                    <input type="number" id="station-slots-count" class="form-control" min="1" max="24" value="4" />
+                </div>
+            </div>
+            <div class="form-group mb-4">
+                <label class="form-label" for="station-desc">Description</label>
+                <textarea id="station-desc" class="form-control" rows="2" placeholder="Amenities, operating hours, access notes"></textarea>
+            </div>
+            <div class="flex-between">
+                <button type="button" class="btn btn-outline" id="cancel-modal-btn">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="save-station-btn">Save Station</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    var modal = document.getElementById('station-modal');
+    var form = document.getElementById('station-form');
+    var alertBox = document.getElementById('station-alert');
+
+    renderStations();
+    populateTransformersDropdown();
+
+    document.getElementById('open-station-modal-btn').addEventListener('click', function () {
+        openModal(null);
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+    document.getElementById('cancel-modal-btn').addEventListener('click', closeModal);
+
+    function populateTransformersDropdown() {
+        var transformers = data.getTransformers();
+        var select = document.getElementById('station-transformer');
+        select.innerHTML = transformers.map(function (t) {
+            return '<option value="' + t.id + '">' + t.name + ' (' + t.capacityKw + ' kW)</option>';
+        }).join('');
+    }
+
+    function openModal(station) {
+        populateTransformersDropdown();
+        if (station) {
+            document.getElementById('modal-title').textContent = 'Edit Station';
+            document.getElementById('station-id').value = station.id;
+            document.getElementById('station-name').value = station.name;
+            document.getElementById('station-location').value = station.location;
+            document.getElementById('station-address').value = station.address || '';
+            document.getElementById('station-transformer').value = station.transformerId;
+            document.getElementById('station-capacity').value = station.maxCapacityKw;
+            document.getElementById('station-status').value = station.status;
+            document.getElementById('station-slots-count').value = station.totalSlots;
+            document.getElementById('station-slots-count').disabled = true; // disable slot count edits on existing station
+            document.getElementById('station-desc').value = station.description || '';
+        } else {
+            document.getElementById('modal-title').textContent = 'Add New Station';
+            form.reset();
+            document.getElementById('station-id').value = '';
+            document.getElementById('station-slots-count').disabled = false;
+        }
+        modal.classList.remove('d-none');
+    }
+
+    function closeModal() {
+        modal.classList.add('d-none');
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('station-id').value;
+        var name = document.getElementById('station-name').value.trim();
+        var location = document.getElementById('station-location').value.trim();
+        var address = document.getElementById('station-address').value.trim();
+        var transformerId = document.getElementById('station-transformer').value;
+        var maxCapacityKw = parseFloat(document.getElementById('station-capacity').value) || 100;
+        var status = document.getElementById('station-status').value;
+        var description = document.getElementById('station-desc').value.trim();
+
+        if (id) {
+            // Update
+            var existing = data.getStationById(id);
+            if (existing) {
+                existing.name = name;
+                existing.location = location;
+                existing.address = address;
+                existing.transformerId = transformerId;
+                existing.maxCapacityKw = maxCapacityKw;
+                existing.status = status;
+                existing.description = description;
+                data.updateStation(existing);
+                showAlert('Station updated successfully.', 'success');
+            }
+        } else {
+            // Create
+            var slotCount = parseInt(document.getElementById('station-slots-count').value, 10) || 4;
+            var fastCount = Math.floor(slotCount / 2);
+            var normalCount = slotCount - fastCount;
+
+            var newStation = {
+                id: 'station-' + Date.now().toString(36),
+                name: name,
+                location: location,
+                address: address,
+                transformerId: transformerId,
+                totalSlots: slotCount,
+                fastChargerCount: fastCount,
+                normalChargerCount: normalCount,
+                currentLoadKw: 0,
+                maxCapacityKw: maxCapacityKw,
+                status: status,
+                description: description,
+                createdAt: new Date().toISOString()
+            };
+            data.addStation(newStation);
+
+            // Auto-create initial slots
+            for (var i = 1; i <= slotCount; i++) {
+                var isFast = i <= fastCount;
+                data.addSlot({
+                    id: 'slot-' + newStation.id + '-' + (i < 10 ? '0' + i : i),
+                    stationId: newStation.id,
+                    slotNumber: i,
+                    chargerType: isFast ? 'Fast' : 'Normal',
+                    powerKw: isFast ? 50 : 11,
+                    status: 'Available',
+                    connectorType: isFast ? 'CCS' : 'Type2'
+                });
+            }
+            showAlert('Station and ' + slotCount + ' charging slots created successfully.', 'success');
+        }
+
+        closeModal();
+        renderStations();
+    });
+
+    function showAlert(msg, type) {
+        alertBox.textContent = msg;
+        alertBox.className = 'alert alert-' + type + ' mb-4';
+        setTimeout(function () { alertBox.className = 'alert d-none mb-4'; }, 3500);
+    }
+
+    function renderStations() {
+        var stations = data.getStations();
+        var container = document.getElementById('stations-table-container');
+
+        if (stations.length === 0) {
+            container.innerHTML = '<div class="py-6 text-center text-muted">No stations registered yet. Click "Add New Station" to create one.</div>';
+            return;
+        }
+
+        var html = '<table class="table"><thead><tr>' +
+            '<th>Station Name & Location</th><th>Transformer</th><th>Slots (Avail/Total)</th><th>Load (kW)</th><th>Status</th><th>Actions</th>' +
+            '</tr></thead><tbody>';
+
+        stations.forEach(function (st) {
+            var tr = data.getTransformerById(st.transformerId);
+            var avail = data.getAvailableSlotCount(st.id);
+            var badgeClass = st.status === 'Active' ? 'badge-success' : (st.status === 'Maintenance' ? 'badge-warning' : 'badge-danger');
+
+            html += '<tr>' +
+                '<td><div class="fw-600">' + st.name + '</div><div class="text-xs text-muted">' + st.location + '</div></td>' +
+                '<td>' + (tr ? tr.name : st.transformerId) + '</td>' +
+                '<td>' + avail + ' / ' + st.totalSlots + '</td>' +
+                '<td>' + st.currentLoadKw + ' / ' + st.maxCapacityKw + ' kW</td>' +
+                '<td><span class="badge ' + badgeClass + '">' + st.status + '</span></td>' +
+                '<td>' +
+                    '<button class="btn btn-sm btn-outline edit-station-btn mr-2" data-id="' + st.id + '">Edit</button> ' +
+                    '<button class="btn btn-sm btn-outline-danger delete-station-btn" data-id="' + st.id + '">Delete</button>' +
+                '</td>' +
+            '</tr>';
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('.edit-station-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var s = data.getStationById(this.getAttribute('data-id'));
+                if (s) openModal(s);
+            });
+        });
+
+        container.querySelectorAll('.delete-station-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = this.getAttribute('data-id');
+                if (confirm('Are you sure you want to delete this station? All associated slots will also be removed.')) {
+                    data.deleteStation(id);
+                    showAlert('Station and slots deleted.', 'info');
+                    renderStations();
+                }
+            });
+        });
+    }
+});
+</script>
+}

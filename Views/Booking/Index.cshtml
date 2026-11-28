@@ -1,0 +1,367 @@
+@{
+    ViewData["Title"] = "Book a Charging Slot";
+}
+
+<section class="section-sm">
+    <div class="container container-narrow">
+        <div class="mb-6">
+            <p class="section-label">Intelligent Reservation</p>
+            <h1 style="font-size: 1.85rem;" class="mb-2">Book a Charging Slot</h1>
+            <p class="text-muted">Specify your charging requirements. Our rule-based grid allocation engine will evaluate transformer capacity and reserve the optimal slot.</p>
+        </div>
+
+        <div id="booking-alert" class="alert d-none mb-4" role="alert"></div>
+
+        <!-- ─── STEP 1: USER SELECTION FORM ──────────────────────────────────── -->
+        <div class="card p-6 mb-6" id="booking-step-form">
+            <h2 style="font-size: 1.25rem;" class="mb-4">1. Charging Requirements</h2>
+
+            <form id="alloc-query-form">
+                <!-- Vehicle Selector -->
+                <div class="grid grid-2 gap-4 mb-4">
+                    <div class="form-group">
+                        <label class="form-label" for="bk-vehicle-model">EV Model</label>
+                        <input type="text" id="bk-vehicle-model" class="form-control" required placeholder="e.g. Tata Nexon EV" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="bk-vehicle-plate">Vehicle Plate / Number</label>
+                        <input type="text" id="bk-vehicle-plate" class="form-control" required placeholder="e.g. DL 01 EV 8899" />
+                    </div>
+                </div>
+
+                <!-- Station & Charger Type -->
+                <div class="grid grid-2 gap-4 mb-4">
+                    <div class="form-group">
+                        <label class="form-label" for="bk-station-select">Preferred Station</label>
+                        <select id="bk-station-select" class="form-control">
+                            <option value="all">⚡ Auto-Select Best Grid Hub (Recommended)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="bk-charger-type">Desired Charging Speed</label>
+                        <select id="bk-charger-type" class="form-control">
+                            <option value="Fast">Fast DC Charger (50 kW)</option>
+                            <option value="Normal">Normal AC Charger (7.4 - 11 kW)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Schedule & Duration -->
+                <div class="grid grid-3 gap-4 mb-6">
+                    <div class="form-group">
+                        <label class="form-label" for="bk-date">Date</label>
+                        <input type="date" id="bk-date" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="bk-time">Start Time</label>
+                        <input type="time" id="bk-time" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="bk-duration">Expected Duration</label>
+                        <select id="bk-duration" class="form-control">
+                            <option value="30">30 minutes</option>
+                            <option value="45">45 minutes</option>
+                            <option value="60" selected>60 minutes (Standard)</option>
+                            <option value="90">90 minutes</option>
+                            <option value="120">120 minutes (Full Charge)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" id="run-allocation-btn">
+                    Run Intelligent Allocation Engine →
+                </button>
+            </form>
+        </div>
+
+        <!-- ─── STEP 2: RECOMMENDATION RESULT ───────────────────────────────── -->
+        <div class="card p-6 mb-6 d-none" id="booking-step-recommendation" style="border: 2px solid var(--clr-accent);">
+            <div class="flex-between mb-2">
+                <span class="badge badge-accent" style="font-size:0.75rem; padding:3px 10px;">Recommended Slot</span>
+                <span class="text-xs text-muted" id="rec-eval-time">Rule-based scoring complete</span>
+            </div>
+
+            <h2 id="rec-station-name" style="font-size: 1.6rem;" class="mb-1">Station A</h2>
+            <p id="rec-slot-title" class="text-muted mb-4 font-mono">Slot 02 · Fast Charging · 50 kW</p>
+
+            <!-- Load telemetry bar -->
+            <div class="p-4 card-alt mb-5" style="border-radius:var(--radius-md); border:1px solid var(--border-color);">
+                <div class="grid grid-2 gap-4 mb-3">
+                    <div>
+                        <span class="text-xs text-muted d-block">Substation Current Load</span>
+                        <span class="fw-700 font-mono text-sm" id="rec-curr-load">68% (108 kW / 150 kW)</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-muted d-block">Projected Grid Load (+50 kW)</span>
+                        <span class="fw-700 font-mono text-sm text-accent" id="rec-proj-load">82% (158 kW / 150 kW)</span>
+                    </div>
+                </div>
+
+                <div class="progress-bar-wrap mb-1" style="height:8px; background:var(--border-color); border-radius:4px; overflow:hidden;">
+                    <div id="rec-progress-fill" style="width: 82%; height:100%; background:var(--clr-accent); transition:width 0.4s ease;"></div>
+                </div>
+                <div class="flex-between text-xs text-muted">
+                    <span>Safe Grid Operating Limit: 90%</span>
+                    <span id="rec-headroom-text">32 kW Headroom Available</span>
+                </div>
+            </div>
+
+            <!-- Why This Slot Explanation -->
+            <div class="mb-6">
+                <h3 style="font-size: 1rem;" class="mb-3 text-secondary">Why this slot?</h3>
+                <ul class="flex-column gap-2 text-sm" id="rec-reasons-list" style="list-style:none; padding:0;">
+                    <li><span class="text-success fw-700 mr-2">✓</span> Compatible charger</li>
+                    <li><span class="text-success fw-700 mr-2">✓</span> Slot available</li>
+                    <li><span class="text-success fw-700 mr-2">✓</span> Transformer capacity sufficient</li>
+                    <li><span class="text-success fw-700 mr-2">✓</span> Lower grid stress</li>
+                    <li><span class="text-success fw-700 mr-2">✓</span> Matches charging requirement</li>
+                </ul>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="button" class="btn btn-outline" id="rec-back-btn">← Adjust Inputs</button>
+                <button type="button" class="btn btn-primary w-100 text-center" id="confirm-booking-btn">Confirm Booking</button>
+            </div>
+        </div>
+
+        <!-- ─── STEP 3: BOOKING CONFIRMATION ─────────────────────────────────── -->
+        <div class="card p-8 mb-6 d-none" id="booking-step-confirmed" style="border-top: 5px solid var(--clr-olive);">
+            <div class="text-center mb-6">
+                <div style="width:54px; height:54px; border-radius:50%; background:rgba(115, 118, 106, 0.15); display:inline-flex; align-items:center; justify-content:center; font-size:1.8rem; margin-bottom:var(--space-3);" class="text-success">
+                    ✓
+                </div>
+                <h2 style="font-size: 1.75rem;" class="mb-1">Booking Confirmed</h2>
+                <p class="text-muted">Your charging bay reservation has been committed to the IoT grid.</p>
+            </div>
+
+            <div class="p-5 card-alt mb-6" style="border-radius:var(--radius-md); border:1px solid var(--border-color);">
+                <div class="flex-between mb-4 pb-3" style="border-bottom:1px solid var(--border-color);">
+                    <span class="text-muted text-sm">Booking Reference ID</span>
+                    <span class="font-mono fw-700 text-sm text-accent" id="conf-id">BK-89421</span>
+                </div>
+
+                <div class="grid grid-2 gap-4 text-sm mb-4">
+                    <div>
+                        <span class="text-muted d-block text-xs">Charging Station</span>
+                        <strong id="conf-station">Greenfield Hub</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted d-block text-xs">Allocated Slot</span>
+                        <strong id="conf-slot">Slot #2 (Fast DC 50 kW)</strong>
+                    </div>
+                </div>
+
+                <div class="grid grid-3 gap-4 text-sm mb-4">
+                    <div>
+                        <span class="text-muted d-block text-xs">Date</span>
+                        <span class="fw-600" id="conf-date">Today</span>
+                    </div>
+                    <div>
+                        <span class="text-muted d-block text-xs">Scheduled Time</span>
+                        <span class="fw-600" id="conf-time">14:30</span>
+                    </div>
+                    <div>
+                        <span class="text-muted d-block text-xs">Estimated Duration</span>
+                        <span class="fw-600" id="conf-duration">60 min</span>
+                    </div>
+                </div>
+
+                <div class="p-3" style="background:var(--bg-card); border-radius:var(--radius-sm); border-left:3px solid var(--clr-olive);">
+                    <span class="text-xs uppercase fw-700 text-muted d-block mb-1">Simulated Grid Impact</span>
+                    <span class="text-xs" id="conf-grid-impact">+50 kW safely allocated. Transformer operating headroom maintained within safety limits.</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <a href="/my-bookings" class="btn btn-primary w-100 text-center" id="conf-my-bookings-btn">View in My Bookings</a>
+                <a href="/dashboard" class="btn btn-outline w-100 text-center" id="conf-dash-btn">Return to Dashboard</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    if (!data.isLoggedIn()) {
+        window.location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+        return;
+    }
+
+    var session = data.getSession();
+    var user = data.getUserById(session.id) || session;
+
+    var alertBox = document.getElementById('booking-alert');
+    var stepForm = document.getElementById('booking-step-form');
+    var stepRec = document.getElementById('booking-step-recommendation');
+    var stepConf = document.getElementById('booking-step-confirmed');
+
+    var currentEvaluation = null;
+
+    // Prefill vehicle from session / user profile
+    document.getElementById('bk-vehicle-model').value = user.evModel || user.vehicleModel || 'Tata Nexon EV';
+    document.getElementById('bk-vehicle-plate').value = user.vehicleNumber || user.vehiclePlate || 'DL 01 EV 8899';
+
+    // Populate Stations Dropdown
+    var stationSelect = document.getElementById('bk-station-select');
+    var stations = data.getStations();
+    stations.forEach(function (s) {
+        var opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name + ' (' + data.getAvailableSlotCount(s.id) + ' slots free)';
+        stationSelect.appendChild(opt);
+    });
+
+    // Check query parameters (e.g. ?stationId=...&slotId=...)
+    var params = new URLSearchParams(window.location.search);
+    var preStation = params.get('stationId');
+    var preSlot = params.get('slotId');
+    if (preStation && data.getStationById(preStation)) {
+        stationSelect.value = preStation;
+    }
+
+    // Default datetime
+    var now = new Date();
+    var yyyy = now.getFullYear();
+    var mm = String(now.getMonth() + 1).padStart(2, '0');
+    var dd = String(now.getDate()).padStart(2, '0');
+    document.getElementById('bk-date').value = yyyy + '-' + mm + '-' + dd;
+
+    var hh = String(now.getHours()).padStart(2, '0');
+    var min = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('bk-time').value = hh + ':' + min;
+
+    // STEP 1: Form Submit -> Run Intelligent Allocation
+    document.getElementById('alloc-query-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        alertBox.className = 'alert d-none mb-4';
+
+        var vehicleModel = document.getElementById('bk-vehicle-model').value.trim();
+        var vehiclePlate = document.getElementById('bk-vehicle-plate').value.trim();
+        var stationId = document.getElementById('bk-station-select').value;
+        var chargerType = document.getElementById('bk-charger-type').value;
+        var date = document.getElementById('bk-date').value;
+        var time = document.getElementById('bk-time').value;
+        var duration = parseInt(document.getElementById('bk-duration').value, 10);
+
+        if (!vehicleModel || !vehiclePlate || !date || !time) {
+            showAlert('Please complete all required fields.', 'danger');
+            return;
+        }
+
+        // Run Rule-Based Intelligent Allocation with time-window conflict check
+        var reqStart = new Date(date + 'T' + time).toISOString();
+        var reqEnd = new Date(new Date(reqStart).getTime() + (duration * 60000)).toISOString();
+        var allocResult = data.evaluateIntelligentAllocation({
+            stationId: stationId,
+            chargerType: chargerType,
+            durationMinutes: duration,
+            scheduledStart: reqStart,
+            scheduledEnd: reqEnd,
+            vehicleModel: vehicleModel,
+            vehiclePlate: vehiclePlate
+        });
+
+        if (!allocResult.success) {
+            showAlert('⚠️ Allocation Overload: ' + allocResult.error, 'danger');
+            return;
+        }
+
+        // Save evaluation state
+        currentEvaluation = {
+            candidate: allocResult.recommended,
+            vehicleModel: vehicleModel,
+            vehiclePlate: vehiclePlate,
+            date: date,
+            time: time,
+            durationMinutes: duration,
+            chargerType: chargerType
+        };
+
+        // Render Step 2: Recommendation Result
+        var rec = allocResult.recommended;
+        document.getElementById('rec-station-name').textContent = rec.station.name;
+        document.getElementById('rec-slot-title').textContent = 'Slot ' + (rec.slot.slotNumber < 10 ? '0' + rec.slot.slotNumber : rec.slot.slotNumber) + ' · ' + rec.slot.chargerType + ' (' + rec.slot.powerKw + ' kW, ' + rec.slot.connectorType + ')';
+
+        document.getElementById('rec-curr-load').textContent = rec.currentLoadPct + '% (' + rec.currentLoadKw + ' / ' + rec.capacityKw + ' kW)';
+        document.getElementById('rec-proj-load').textContent = rec.projectedLoadPct + '% (' + rec.projectedLoadKw + ' / ' + rec.capacityKw + ' kW)';
+
+        var progFill = document.getElementById('rec-progress-fill');
+        progFill.style.width = Math.min(rec.projectedLoadPct, 100) + '%';
+        progFill.style.backgroundColor = rec.projectedLoadPct > 85 ? 'var(--clr-accent)' : 'var(--clr-olive)';
+
+        var remainingHeadroom = Math.max(0, Math.round(rec.capacityKw - rec.projectedLoadKw));
+        document.getElementById('rec-headroom-text').textContent = remainingHeadroom + ' kW Headroom Remaining';
+
+        var reasonsHtml = rec.reasons.map(function (r) {
+            return '<li><span class="text-success fw-700 mr-2">✓</span> ' + r + '</li>';
+        }).join('');
+        document.getElementById('rec-reasons-list').innerHTML = reasonsHtml;
+
+        stepForm.classList.add('d-none');
+        stepRec.classList.remove('d-none');
+        stepConf.classList.add('d-none');
+    });
+
+    // Back to Step 1
+    document.getElementById('rec-back-btn').addEventListener('click', function () {
+        stepRec.classList.add('d-none');
+        stepForm.classList.remove('d-none');
+    });
+
+    // STEP 2: Confirm Booking
+    document.getElementById('confirm-booking-btn').addEventListener('click', function () {
+        if (!currentEvaluation) return;
+
+        var rec = currentEvaluation.candidate;
+        var startIso = new Date(currentEvaluation.date + 'T' + currentEvaluation.time).toISOString();
+        var endIso = new Date(new Date(startIso).getTime() + (currentEvaluation.durationMinutes * 60000)).toISOString();
+        var energyKwh = Math.round(rec.slot.powerKw * (currentEvaluation.durationMinutes / 60) * 10) / 10;
+
+        // Commit to online SQL Server via ADO.NET API
+        var booking = data.addBooking({
+            userId: session.id,
+            stationId: rec.station.id,
+            slotId: rec.slot.id,
+            stationName: rec.station.name,
+            slotLabel: 'Slot #' + rec.slot.slotNumber,
+            chargerType: rec.slot.chargerType,
+            powerKw: rec.slot.powerKw,
+            scheduledStart: startIso,
+            scheduledEnd: endIso,
+            durationMinutes: currentEvaluation.durationMinutes,
+            vehicleModel: currentEvaluation.vehicleModel,
+            vehiclePlate: currentEvaluation.vehiclePlate,
+            estimatedEnergyKwh: energyKwh,
+            status: 'Confirmed'
+        });
+
+        if (!booking) {
+            showAlert('⚠️ Failed to save booking to the database. Please try again.', 'danger');
+            return;
+        }
+
+        // Render Step 3: Booking Confirmed
+        document.getElementById('conf-id').textContent = booking.id;
+        document.getElementById('conf-station').textContent = rec.station.name;
+        document.getElementById('conf-slot').textContent = 'Slot #' + rec.slot.slotNumber + ' (' + rec.slot.chargerType + ' ' + rec.slot.powerKw + ' kW)';
+        document.getElementById('conf-date').textContent = currentEvaluation.date;
+        document.getElementById('conf-time').textContent = currentEvaluation.time;
+        document.getElementById('conf-duration').textContent = currentEvaluation.durationMinutes + ' minutes';
+        document.getElementById('conf-grid-impact').textContent = '+' + rec.slot.powerKw + ' kW committed to ' + (rec.transformer ? rec.transformer.name : 'substation') + '. Projected load: ' + rec.projectedLoadPct + '% (Transformer capacity verified).';
+
+        stepRec.classList.add('d-none');
+        stepConf.classList.remove('d-none');
+    });
+
+    function showAlert(msg, type) {
+        alertBox.textContent = msg;
+        alertBox.className = 'alert alert-' + type + ' mb-4';
+        setTimeout(function () { alertBox.className = 'alert d-none mb-4'; }, 5000);
+    }
+});
+</script>
+}

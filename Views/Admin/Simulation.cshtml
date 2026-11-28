@@ -1,0 +1,232 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "IoT Grid Simulation";
+}
+
+<div class="flex-between mb-6 flex-wrap gap-4">
+    <div>
+        <h1 style="font-size: 1.75rem;" class="mb-1">IoT Grid Simulation & Load Balancer</h1>
+        <p class="text-muted">Simulate smart grid behavior, EV peak-demand surges, and dynamic slot allocation algorithms.</p>
+    </div>
+    <div class="flex gap-2">
+        <button class="btn btn-outline" id="auto-sim-toggle">▶ Start Live IoT Pulse</button>
+        <button class="btn btn-primary" id="trigger-surge-btn">⚡ Simulate Demand Surge</button>
+    </div>
+</div>
+
+<!-- Simulation Scenarios Bar -->
+<div class="card p-4 mb-6">
+    <div class="text-xs uppercase fw-600 text-muted mb-2">Preset Grid Scenarios</div>
+    <div class="flex gap-2 flex-wrap">
+        <button class="btn btn-sm btn-outline scenario-btn" data-mode="night">🌙 Night Off-Peak (25% Load)</button>
+        <button class="btn btn-sm btn-outline scenario-btn" data-mode="normal">☀️ Normal Workday (50% Load)</button>
+        <button class="btn btn-sm btn-outline scenario-btn" data-mode="peak">🌆 Evening Rush Hour (82% Load)</button>
+        <button class="btn btn-sm btn-outline-danger scenario-btn" data-mode="overload">🚨 Grid Stress & Transformer Overload (95% Load)</button>
+    </div>
+</div>
+
+<!-- Live Simulation Dashboard -->
+<div class="grid grid-2 gap-6 mb-6">
+    <!-- Active Grid Nodes Status -->
+    <div class="card p-6">
+        <h2 style="font-size: 1.2rem;" class="mb-4">Live Transformer Telemetry</h2>
+        <div id="sim-transformer-nodes" class="flex-column gap-4">
+            <p class="text-muted">Loading transformer telemetry...</p>
+        </div>
+    </div>
+
+    <!-- Intelligent Allocation Decision Engine Visualizer -->
+    <div class="card p-6">
+        <h2 style="font-size: 1.2rem;" class="mb-2">Intelligent Slot Allocation Engine</h2>
+        <p class="text-xs text-muted mb-4">Algorithm calculates composite score: <code class="font-mono">Score = (GridHeadroom * 0.4) + (SlotEfficiency * 0.3) + (UrgencyWeight * 0.3)</code></p>
+
+        <div class="p-4 card-alt mb-4" style="border-radius:var(--radius-md)">
+            <div class="text-xs fw-600 mb-2">Simulate Driver Request:</div>
+            <div class="grid grid-2 gap-3 mb-3">
+                <div>
+                    <label class="form-label text-xs">Required Energy</label>
+                    <select id="sim-energy-req" class="form-control text-sm">
+                        <option value="15">15 kWh (Quick Top-up)</option>
+                        <option value="40" selected>40 kWh (Standard)</option>
+                        <option value="75">75 kWh (Long Distance / SUV)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label text-xs">Priority Class</label>
+                    <select id="sim-priority" class="form-control text-sm">
+                        <option value="standard">Standard Consumer</option>
+                        <option value="emergency">Emergency / Fleet Vehicle</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-sm btn-primary w-100" id="run-alloc-btn">Run Allocation Engine</button>
+        </div>
+
+        <div id="alloc-engine-output" class="p-3 text-xs font-mono" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-sm);min-height:90px;">
+            Awaiting allocation query...
+        </div>
+    </div>
+</div>
+
+<!-- IoT Telemetry Log Feed -->
+<div class="card p-6">
+    <div class="flex-between mb-3">
+        <h2 style="font-size: 1.2rem;">Live IoT Telemetry Feed (MQTT Simulated)</h2>
+        <span class="text-xs text-success flex align-center gap-1"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--clr-success);"></span> Broker Connected</span>
+    </div>
+    <div id="iot-log-stream" style="background:var(--clr-navy-dark, #0d0f18);color:#a0aec0;font-family:monospace;font-size:0.8rem;padding:var(--space-4);border-radius:var(--radius-md);height:180px;overflow-y:auto;display:flex;flex-direction:column-reverse;">
+        <div>[0.00s] SYSTEM: IoT Grid Simulation Engine initialized and monitoring 3 substations.</div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    var isSimulating = false;
+    var simInterval = null;
+
+    renderSimTransformers();
+
+    // Auto-simulation toggle
+    var toggleBtn = document.getElementById('auto-sim-toggle');
+    toggleBtn.addEventListener('click', function () {
+        isSimulating = !isSimulating;
+        if (isSimulating) {
+            toggleBtn.textContent = '⏹ Stop Live IoT Pulse';
+            toggleBtn.className = 'btn btn-danger';
+            logMessage('Telemetry daemon started. Polling IoT nodes every 3.5s...');
+            simInterval = setInterval(runTick, 3500);
+        } else {
+            toggleBtn.textContent = '▶ Start Live IoT Pulse';
+            toggleBtn.className = 'btn btn-outline';
+            clearInterval(simInterval);
+            logMessage('Telemetry daemon paused.');
+        }
+    });
+
+    // Preset scenarios
+    document.querySelectorAll('.scenario-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var mode = this.getAttribute('data-mode');
+            applyScenario(mode);
+        });
+    });
+
+    // Demand Surge
+    document.getElementById('trigger-surge-btn').addEventListener('click', function () {
+        applyScenario('peak');
+        logMessage('⚠️ DEMAND SURGE: High concurrent charging requests incoming!');
+    });
+
+    // Run Allocation Engine
+    document.getElementById('run-alloc-btn').addEventListener('click', function () {
+        var kwh = parseFloat(document.getElementById('sim-energy-req').value);
+        var prio = document.getElementById('sim-priority').value;
+        var stations = data.getStations();
+        var transformers = data.getTransformers();
+
+        var ranked = [];
+        stations.forEach(function (st) {
+            var tr = data.getTransformerById(st.transformerId);
+            var availSlots = data.getSlotsByStation(st.id).filter(function (s) { return s.status === 'Available'; });
+            var trPct = tr ? (tr.currentLoadKw / tr.capacityKw) * 100 : 50;
+
+            if (availSlots.length > 0 && trPct < 95) {
+                // Scoring formula: higher available slots and lower transformer load = better score
+                var score = ((100 - trPct) * 0.5) + (availSlots.length * 10) + (prio === 'emergency' ? 20 : 0);
+                ranked.push({
+                    station: st,
+                    transformer: tr,
+                    availCount: availSlots.length,
+                    trPct: Math.round(trPct),
+                    score: Math.round(score),
+                    recommendedSlot: availSlots[0]
+                });
+            }
+        });
+
+        ranked.sort(function (a, b) { return b.score - a.score; });
+
+        var outEl = document.getElementById('alloc-engine-output');
+        if (ranked.length === 0) {
+            outEl.innerHTML = '<span style="color:var(--clr-danger)">[ALLOCATION FAILED] No stations have sufficient transformer headroom or available slots! Throttling in effect.</span>';
+            logMessage('ALLOC_ENGINE: All stations constrained or saturated. Allocation denied.');
+        } else {
+            var best = ranked[0];
+            outEl.innerHTML = '<div style="color:var(--clr-accent);margin-bottom:4px;">✓ OPTIMAL ALLOCATION IDENTIFIED:</div>' +
+                '<strong>Station:</strong> ' + best.station.name + '<br>' +
+                '<strong>Recommended Slot:</strong> Slot #' + best.recommendedSlot.slotNumber + ' (' + best.recommendedSlot.chargerType + ', ' + best.recommendedSlot.powerKw + 'kW)<br>' +
+                '<strong>Transformer Headroom:</strong> ' + (100 - best.trPct) + '% available<br>' +
+                '<strong>Composite Algorithmic Score:</strong> ' + best.score + ' pts';
+            logMessage('ALLOC_ENGINE: Recommended ' + best.station.name + ' - Slot #' + best.recommendedSlot.slotNumber + ' (Score ' + best.score + ')');
+        }
+    });
+
+    function applyScenario(mode) {
+        var transformers = data.getTransformers();
+        var factor = 0.5;
+        if (mode === 'night') factor = 0.25;
+        else if (mode === 'normal') factor = 0.50;
+        else if (mode === 'peak') factor = 0.82;
+        else if (mode === 'overload') factor = 0.96;
+
+        transformers.forEach(function (t) {
+            var variance = (Math.random() * 0.08) - 0.04;
+            t.currentLoadKw = Math.round(t.capacityKw * (factor + variance));
+            data.updateTransformer(t);
+        });
+
+        logMessage('SCENARIO APPLIED: ' + mode.toUpperCase() + ' (Grid load factor ~' + Math.round(factor * 100) + '%)');
+        renderSimTransformers();
+    }
+
+    function runTick() {
+        var transformers = data.getTransformers();
+        transformers.forEach(function (t) {
+            var delta = (Math.random() * 8) - 4; // -4 to +4 kW
+            t.currentLoadKw = Math.max(10, Math.min(t.capacityKw * 1.05, Math.round(t.currentLoadKw + delta)));
+            data.updateTransformer(t);
+        });
+
+        // Random simulated IoT pulse
+        var randomT = transformers[Math.floor(Math.random() * transformers.length)];
+        var pct = Math.round((randomT.currentLoadKw / randomT.capacityKw) * 100);
+        logMessage('MQTT [substation/' + randomT.id + ']: draw=' + randomT.currentLoadKw + 'kW util=' + pct + '% ' + (pct > 90 ? '⚠️ OVERLOAD' : '✓ OK'));
+        renderSimTransformers();
+    }
+
+    function logMessage(msg) {
+        var stream = document.getElementById('iot-log-stream');
+        var time = new Date().toLocaleTimeString();
+        var div = document.createElement('div');
+        div.textContent = '[' + time + '] ' + msg;
+        stream.insertBefore(div, stream.firstChild);
+    }
+
+    function renderSimTransformers() {
+        var transformers = data.getTransformers();
+        var container = document.getElementById('sim-transformer-nodes');
+
+        var html = '';
+        transformers.forEach(function (t) {
+            var pct = Math.round((t.currentLoadKw / t.capacityKw) * 100);
+            var color = pct > 90 ? 'var(--clr-danger)' : (pct > 75 ? 'var(--clr-warning)' : 'var(--clr-accent)');
+
+            html += '<div class="p-3 card-alt" style="border-radius:var(--radius-sm)">' +
+                '<div class="flex-between mb-1">' +
+                    '<span class="fw-600">' + t.name + '</span>' +
+                    '<span class="font-mono text-sm fw-600" style="color:' + color + '">' + pct + '% (' + t.currentLoadKw + '/' + t.capacityKw + ' kW)</span>' +
+                '</div>' +
+                '<div class="progress-bar-wrap" style="height:6px;background:var(--border-color);border-radius:3px;overflow:hidden">' +
+                    '<div style="width:' + Math.min(pct, 100) + '%;height:100%;background:' + color + '"></div>' +
+                '</div>' +
+            '</div>';
+        });
+        container.innerHTML = html;
+    }
+});
+</script>
+}

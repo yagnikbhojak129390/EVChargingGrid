@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="EV Charging Grid — Admin Panel" />
+
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — Admin" : "Admin Panel") — EV Charging Grid</title>
+
+    <!-- Inline theme application (no flash) -->
+    <script>
+        (function () {
+            var t = localStorage.getItem('evgrid-theme');
+            if (!t) {
+                t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', t);
+        }());
+    </script>
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="admin-body">
+
+    <!-- ═══ Admin Sidebar ════════════════════════════════════════════════════ -->
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
+        <div class="admin-sidebar__brand">
+            <div class="admin-sidebar__brand-icon">⚡</div>
+            <div>
+                <span class="admin-sidebar__brand-name">EV Grid</span>
+                <span class="admin-sidebar__brand-sub">Admin Panel</span>
+            </div>
+        </div>
+
+        <nav class="admin-nav" aria-label="Admin menu">
+            <div class="admin-nav__section-label">Main</div>
+            <a href="/admin"             class="admin-nav__link" id="admin-nav-dashboard"><span class="admin-nav__icon">📊</span> Dashboard</a>
+            <a href="/admin/stations"    class="admin-nav__link" id="admin-nav-stations"><span class="admin-nav__icon">📍</span> Stations</a>
+            <a href="/admin/slots"       class="admin-nav__link" id="admin-nav-slots"><span class="admin-nav__icon">🔌</span> Slots</a>
+            <a href="/admin/transformers"class="admin-nav__link" id="admin-nav-transformers"><span class="admin-nav__icon">⚙️</span> Transformers</a>
+
+            <div class="admin-nav__section-label">Operations</div>
+            <a href="/admin/bookings"    class="admin-nav__link" id="admin-nav-bookings"><span class="admin-nav__icon">📅</span> Bookings</a>
+            <a href="/admin/simulation"  class="admin-nav__link" id="admin-nav-simulation"><span class="admin-nav__icon">🔄</span> Simulation</a>
+
+            <div class="admin-nav__section-label">System</div>
+            <a href="/admin/settings"   class="admin-nav__link" id="admin-nav-settings"><span class="admin-nav__icon">🛠</span> Settings</a>
+            <a href="/"                 class="admin-nav__link"><span class="admin-nav__icon">🏠</span> Public Site</a>
+        </nav>
+
+        <div class="admin-sidebar__footer">
+            <button class="btn-theme-toggle admin-theme-btn"
+                    data-theme-toggle
+                    aria-label="Toggle theme">
+                <span class="theme-icon">🌙</span>
+                <span class="admin-theme-label">Toggle Theme</span>
+            </button>
+            <a href="#" data-logout class="admin-sidebar__logout">Logout</a>
+        </div>
+    </aside>
+
+    <!-- ═══ Admin Main ═══════════════════════════════════════════════════════ -->
+    <div class="admin-main">
+        <!-- Top bar -->
+        <div class="admin-topbar">
+            <button class="admin-topbar__menu-btn" id="admin-sidebar-toggle" aria-label="Toggle sidebar">
+                ☰
+            </button>
+            <div class="admin-topbar__title">@(ViewData["Title"] ?? "Dashboard")</div>
+            <div class="admin-topbar__user">
+                <span class="admin-topbar__user-name" data-nav-username>Admin</span>
+                <div class="admin-topbar__user-avatar" aria-hidden="true">A</div>
+            </div>
+        </div>
+
+        <!-- Page content -->
+        <div class="admin-content">
+            @RenderBody()
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <script src="~/js/data.js"  asp-append-version="true"></script>
+    <script src="~/js/app.js"   asp-append-version="true"></script>
+
+    <script>
+        // Admin sidebar: highlight active link
+        document.addEventListener('DOMContentLoaded', function () {
+            var path = window.location.pathname;
+            document.querySelectorAll('.admin-nav__link').forEach(function (link) {
+                var href = link.getAttribute('href');
+                if (href && (path === href || (href !== '/' && path.startsWith(href)))) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Mobile sidebar toggle
+            var toggle  = document.getElementById('admin-sidebar-toggle');
+            var sidebar = document.getElementById('admin-sidebar');
+            if (toggle && sidebar) {
+                toggle.addEventListener('click', function () {
+                    sidebar.classList.toggle('open');
+                });
+            }
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

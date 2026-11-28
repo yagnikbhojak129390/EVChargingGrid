@@ -1,0 +1,124 @@
+@{
+    ViewData["Title"] = "Login";
+}
+
+<section class="auth-page section-sm">
+    <div class="container">
+        <div class="auth-card" style="max-width:440px;">
+            <div class="auth-card__header">
+                <div class="auth-card__icon" aria-hidden="true">⚡</div>
+                <h1 class="auth-card__title">Sign In to EV GRID</h1>
+                <p class="auth-card__subtitle">Enter your driver credentials to access your dashboard</p>
+            </div>
+
+            <div id="login-registered-alert" class="alert alert-success" style="display:none" role="alert">
+                Account registered successfully! Please log in below.
+            </div>
+
+            <div id="login-error" class="alert alert-danger" style="display:none" role="alert">
+                <span id="login-error-msg"></span>
+            </div>
+
+            <form id="login-form" novalidate>
+                <div class="form-group mb-4">
+                    <label class="form-label" for="login-email">Email Address</label>
+                    <input class="form-control" type="email" id="login-email" name="email"
+                           placeholder="driver@evgrid.local" required autocomplete="email" />
+                </div>
+                <div class="form-group mb-6">
+                    <label class="form-label" for="login-password">Password</label>
+                    <input class="form-control" type="password" id="login-password" name="password"
+                           placeholder="••••••••" required autocomplete="current-password" />
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%" id="login-submit">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="auth-card__footer">
+                Don't have an account yet?
+                <a href="/register" id="link-to-register">Create one</a>
+            </div>
+            </div>
+
+            <div class="auth-card__demo mt-4 p-3 card-alt" style="border-radius:var(--radius-sm); border:1px dashed var(--border-color);">
+                <p class="text-xs text-muted mb-1 text-center fw-600">Quick Demo Credentials:</p>
+                <div class="text-xs text-center font-mono mb-1">
+                    <strong>Driver:</strong> <code>driver@evgrid.local</code> / <code>Driver@123</code>
+                </div>
+                <div class="text-xs text-center font-mono">
+                    <strong>Admin:</strong> <code>admin@evgrid.local</code> / <code>Admin@123</code>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Styles {
+<style>
+    .auth-page { min-height: calc(100vh - var(--nav-height)); display: flex; align-items: center; }
+    .auth-card {
+        margin-inline: auto;
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-xl);
+        padding: var(--space-8);
+        box-shadow: var(--shadow-lg);
+    }
+    .auth-card__header { text-align: center; margin-bottom: var(--space-6); } 
+    .auth-card__icon { font-size: 2rem; margin-bottom: var(--space-2); }
+    .auth-card__title { font-size: 1.5rem; margin-bottom: var(--space-2); }
+    .auth-card__subtitle { font-size: 0.875rem; color: var(--text-muted); }
+    .auth-card__footer {
+        text-align: center;
+        margin-top: var(--space-5);
+        font-size: 0.875rem;
+        color: var(--text-muted);
+    }
+    .auth-card__footer a { color: var(--clr-accent); font-weight: 600; }
+</style>
+}
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var params = new URLSearchParams(window.location.search);
+
+    
+    if (params.get('registered') === '1') {
+        document.getElementById('login-registered-alert').style.display = '';
+        if (params.get('email')) {
+            document.getElementById('login-email').value = params.get('email');
+        }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = document.getElementById('login-email').value.trim();
+        var password = document.getElementById('login-password').value;
+        var errorEl = document.getElementById('login-error');
+        var errorMsg = document.getElementById('login-error-msg');
+
+        errorEl.style.display = 'none';
+
+        if (!email || !password) {
+            errorMsg.textContent = 'Please enter both email and password.';
+            errorEl.style.display = '';
+            return;
+        }
+
+        var res = window.EVGrid.data.login(email, password);
+        if (res.success) {
+            if (res.user.role === 'Admin') {
+                window.location.href = '/admin';
+            } else {
+                window.location.href = '/dashboard';
+            }
+        } else {
+            errorMsg.textContent = res.error;
+            errorEl.style.display = '';
+        }
+    });
+});
+</script>
+}

@@ -1,0 +1,1395 @@
+@model EVChargingGrid.Models.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "Smart EV Charging & Intelligent Slot Allocation";
+    ViewData["Description"] = "IoT-Enabled EV Charging Grid Simulation & Intelligent Slot Allocation System. Monitor station loads, balance transformer capacity, and reserve EV charging slots.";
+}
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     EV GRID — PUBLIC LANDING PAGE
+     Structured carefully across 10 functional zones:
+     1. Navbar (Shared via _Navbar.cshtml)
+     2. Hero Section + Subtle EV-to-Grid visual telemetry
+     3. Problem Section (Grid bottleneck explanation)
+     4. How It Works (6-step flow)
+     5. Feature Section (6 core product pillars)
+     6. Smart Allocation Section (Decision pipeline + Recommendation card)
+     7. Grid Monitoring Section (Simulated transformer telemetry)
+     8. Station Preview (3 realistic charging hubs)
+     9. Statistics (Grid metrics & simulated activity)
+     10. Footer (Shared via _Footer.cshtml)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- ─── 2. HERO SECTION ───────────────────────────────────────────────────── -->
+<section class="hero-section" id="hero" aria-label="EV GRID Hero">
+    <div class="container">
+        <div class="hero-grid">
+            <div class="hero-text-block">
+                <span class="badge-custom mb-3">IoT-Enabled Grid Telemetry</span>
+                <h1 class="hero-heading">
+                    Smart EV Charging.<br />
+                    <span class="hero-heading--accent">Smarter Grid Allocation.</span>
+                </h1>
+                <p class="hero-lead">
+                    A simulated intelligent EV charging network that analyzes real-time transformer capacity, 
+                    monitors station loads, and dynamically allocates slots so you always charge safely without stressing the power grid.
+                </p>
+                <div class="hero-cta-group">
+                    <a href="/stations" class="btn btn-primary" id="hero-find-stations-btn">
+                        Find Charging Station
+                    </a>
+                    <a href="#how-it-works" class="btn btn-outline" id="hero-how-btn">
+                        How It Works
+                    </a>
+                </div>
+            </div>
+
+            <!-- Subtle Visual Representation: EV → Charging Station → Grid -->
+            <div class="hero-visual-card" aria-label="System diagram showing EV connected to Charging Station and Power Grid">
+                <div class="flow-pill-header">
+                    <span class="pulse-dot"></span>
+                    <span class="flow-pill-title">Live Grid Allocation Telemetry</span>
+                </div>
+
+                <div class="telemetry-flow">
+                    <!-- Step 1: EV -->
+                    <div class="telemetry-node">
+                        <div class="node-icon-box" aria-hidden="true">🚗</div>
+                        <div class="node-details">
+                            <span class="node-tag">Driver Node</span>
+                            <h4 class="node-name">Electric Vehicle</h4>
+                            <p class="node-meta">Request: 40 kWh · DC Fast</p>
+                        </div>
+                    </div>
+
+                    <!-- Flow Connector Arrow 1 -->
+                    <div class="telemetry-arrow" aria-hidden="true">
+                        <span class="arrow-line"></span>
+                        <span class="arrow-head">▼</span>
+                    </div>
+
+                    <!-- Step 2: Station -->
+                    <div class="telemetry-node telemetry-node--active">
+                        <div class="node-icon-box" aria-hidden="true">⚡</div>
+                        <div class="node-details">
+                            <span class="node-tag">Station Node</span>
+                            <h4 class="node-name">Charging Station</h4>
+                            <p class="node-meta">Hub 01 · 6 Slots · Smart Throttling</p>
+                        </div>
+                    </div>
+
+                    <!-- Flow Connector Arrow 2 -->
+                    <div class="telemetry-arrow" aria-hidden="true">
+                        <span class="arrow-line"></span>
+                        <span class="arrow-head">▼</span>
+                    </div>
+
+                    <!-- Step 3: Grid -->
+                    <div class="telemetry-node">
+                        <div class="node-icon-box" aria-hidden="true">⚙️</div>
+                        <div class="node-details">
+                            <span class="node-tag">Grid Node</span>
+                            <h4 class="node-name">Substation Transformer</h4>
+                            <p class="node-meta">Transformer T01 · 68% Load · Headroom OK</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ─── 3. PROBLEM SECTION ────────────────────────────────────────────────── -->
+<section class="section section--alt" id="problem" aria-label="The Grid Challenge">
+    <div class="container">
+        <div class="section-header text-center">
+            <p class="section-label">The Grid Challenge</p>
+            <h2 class="section-title">Why Unregulated Charging Overloads The Grid</h2>
+            <p class="section-desc">
+                As electric vehicle adoption surges, concurrent unmanaged charging clusters overwhelm local distribution transformers.
+            </p>
+        </div>
+
+        <div class="problem-flow-grid">
+            <div class="problem-card">
+                <div class="problem-card__step">01</div>
+                <div class="problem-card__icon" aria-hidden="true">📈</div>
+                <h3 class="problem-card__title">More EVs</h3>
+                <p class="problem-card__desc">Rapid EV adoption places thousands of high-capacity battery packs onto public roads.</p>
+            </div>
+
+            <div class="problem-arrow" aria-hidden="true">→</div>
+
+            <div class="problem-card">
+                <div class="problem-card__step">02</div>
+                <div class="problem-card__icon" aria-hidden="true">⚡</div>
+                <h3 class="problem-card__title">More Demand</h3>
+                <p class="problem-card__desc">Uncoordinated driver arrivals cause severe concurrent spikes during evening peak commute windows.</p>
+            </div>
+
+            <div class="problem-arrow" aria-hidden="true">→</div>
+
+            <div class="problem-card">
+                <div class="problem-card__step">03</div>
+                <div class="problem-card__icon" aria-hidden="true">🔌</div>
+                <h3 class="problem-card__title">Higher Station Load</h3>
+                <p class="problem-card__desc">Multiple 50 kW+ fast DC chargers pulling maximum current simultaneously near retail corridors.</p>
+            </div>
+
+            <div class="problem-arrow" aria-hidden="true">→</div>
+
+            <div class="problem-card problem-card--alert">
+                <div class="problem-card__step">04</div>
+                <div class="problem-card__icon" aria-hidden="true">⚠️</div>
+                <h3 class="problem-card__title">Transformer Stress</h3>
+                <p class="problem-card__desc">Upstream substations experience thermal stress and voltage sags without algorithmic load allocation.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ─── 4. HOW IT WORKS ──────────────────────────────────────────────────── -->
+<section class="section" id="how-it-works" aria-label="How It Works">
+    <div class="container">
+        <div class="section-header text-center">
+            <p class="section-label">Operational Workflow</p>
+            <h2 class="section-title">How It Works</h2>
+            <p class="section-desc">
+                Six simple, coordinated steps ensure hassle-free vehicle charging while preserving the electrical grid.
+            </p>
+        </div>
+
+        <div class="workflow-grid">
+            <div class="workflow-step-card">
+                <span class="workflow-num">01</span>
+                <h3 class="workflow-title">Choose Station</h3>
+                <p class="workflow-desc">Browse local charging hubs by geographic area, proximity, connector types, and amenities.</p>
+            </div>
+
+            <div class="workflow-step-card">
+                <span class="workflow-num">02</span>
+                <h3 class="workflow-title">Select Charging Requirement</h3>
+                <p class="workflow-desc">Specify desired energy input (kWh), vehicle connector type, and charging urgency.</p>
+            </div>
+
+            <div class="workflow-step-card">
+                <span class="workflow-num">03</span>
+                <h3 class="workflow-title">Check Slot Availability</h3>
+                <p class="workflow-desc">Inspect real-time physical availability across all Level 2 AC and Level 3 DC fast bays.</p>
+            </div>
+
+            <div class="workflow-step-card">
+                <span class="workflow-num">04</span>
+                <h3 class="workflow-title">Analyze Grid Load</h3>
+                <p class="workflow-desc">Substation telemetry checks the connected transformer's active draw and remaining capacity headroom.</p>
+            </div>
+
+            <div class="workflow-step-card">
+                <span class="workflow-num">05</span>
+                <h3 class="workflow-title">Intelligent Slot Allocation</h3>
+                <p class="workflow-desc">Our algorithmic engine computes the ideal slot to prevent peak surges and optimize throughput.</p>
+            </div>
+
+            <div class="workflow-step-card">
+                <span class="workflow-num">06</span>
+                <h3 class="workflow-title">Booking Confirmed</h3>
+                <p class="workflow-desc">Reservation locked instantly. Arrive at your allocated slot with guaranteed charger availability.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ─── 5. FEATURE SECTION ────────────────────────────────────────────────── -->
+<section class="section section--alt" id="features" aria-label="System Features">
+    <div class="container">
+        <div class="section-header text-center">
+            <p class="section-label">Engineered Capabilities</p>
+            <h2 class="section-title">Core System Features</h2>
+            <p class="section-desc">
+                Everything required to simulate and operate an intelligent, load-balanced EV charging infrastructure.
+            </p>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon" aria-hidden="true">🧠</div>
+                <h3 class="feature-title">Smart Slot Allocation</h3>
+                <p class="feature-desc">Matches driver power demands with real-time transformer headroom to prevent localized blackouts.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon" aria-hidden="true">📊</div>
+                <h3 class="feature-title">Grid Load Monitoring</h3>
+                <p class="feature-desc">Live telemetry tracking kilowatt load, peak power thresholds, and transformer thermal capacity.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon" aria-hidden="true">⚙️</div>
+                <h3 class="feature-title">Transformer Status</h3>
+                <p class="feature-desc">Instant categorized status levels (Normal, Warning, Overload) to enable automated smart throttling.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon" aria-hidden="true">🔌</div>
+                <h3 class="feature-title">Station Availability</h3>
+                <p class="feature-desc">Accurate bay-level states (Available, Occupied, Reserved, Offline) for both Fast DC and AC ports.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon" aria-hidden="true">📅</div>
+                <h3 class="feature-title">Booking Management</h3>
+                <p class="feature-desc">Intuitive session reservations, estimated kWh tracking, active reservation holds, and cancellations.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon" aria-hidden="true">🔄</div>
+                <h3 class="feature-title">Simulation Engine</h3>
+                <p class="feature-desc">Interactive scenario generator allowing operators to simulate rush-hour peaks and grid stress events.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ─── 6. SMART ALLOCATION SECTION ───────────────────────────────────────── -->
+<section class="section" id="smart-allocation" aria-label="Smart Allocation Logic">
+    <div class="container">
+        <div class="section-header text-center">
+            <p class="section-label">Intelligent Decision Logic</p>
+            <h2 class="section-title">How Slots Are Allocated Intelligently</h2>
+            <p class="section-desc">
+                Rather than first-come-first-served, requests pass through multi-factor constraints to protect infrastructure while ensuring fast charging.
+            </p>
+        </div>
+
+        <div class="allocation-showcase">
+            <!-- Pipeline Flow Diagram -->
+            <div class="pipeline-card">
+                <h3 class="pipeline-heading">Decision Pipeline</h3>
+                <div class="pipeline-steps">
+                    <div class="pipeline-item">
+                        <span class="pipeline-dot"></span>
+                        <div class="pipeline-text">
+                            <strong>User Request</strong>
+                            <p>Driver initiates booking with target kWh & vehicle profile</p>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-item">
+                        <span class="pipeline-dot"></span>
+                        <div class="pipeline-text">
+                            <strong>Available Slots</strong>
+                            <p>Query station bays with status 'Available'</p>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-item">
+                        <span class="pipeline-dot"></span>
+                        <div class="pipeline-text">
+                            <strong>Charging Requirement</strong>
+                            <p>Validate connector compatibility (CCS, Type 2, CHAdeMO)</p>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-item">
+                        <span class="pipeline-dot"></span>
+                        <div class="pipeline-text">
+                            <strong>Transformer Load</strong>
+                            <p>Check upstream substation current load & threshold limit</p>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-item">
+                        <span class="pipeline-dot"></span>
+                        <div class="pipeline-text">
+                            <strong>Allocation Decision</strong>
+                            <p>Compute optimal balance score across available bays</p>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-item pipeline-item--highlight">
+                        <span class="pipeline-dot pipeline-dot--active"></span>
+                        <div class="pipeline-text">
+                            <strong>Recommended Slot</strong>
+                            <p>Lock best bay and confirm reservation for driver</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Example Recommendation Card -->
+            <div class="recommendation-card">
+                <div class="rec-badge">Recommended Slot</div>
+                <h3 class="rec-station">Station A (Greenfield Hub)</h3>
+                
+                <div class="rec-metrics">
+                    <div class="rec-metric">
+                        <span class="rec-metric__label">Charger Type</span>
+                        <span class="rec-metric__val">Fast Charger</span>
+                    </div>
+                    <div class="rec-metric">
+                        <span class="rec-metric__label">Power Rating</span>
+                        <span class="rec-metric__val">50 kW</span>
+                    </div>
+                    <div class="rec-metric">
+                        <span class="rec-metric__label">Transformer Load</span>
+                        <span class="rec-metric__val">68%</span>
+                    </div>
+                </div>
+
+                <div class="rec-progress-wrap">
+                    <div class="flex-between text-xs mb-1">
+                        <span>Substation Headroom</span>
+                        <span>32% Remaining</span>
+                    </div>
+                    <div class="rec-progress-bar">
+                        <div class="rec-progress-fill" style="width: 68%;"></div>
+                    </div>
+                </div>
+
+                <div class="rec-reasons">
+                    <h4 class="rec-reasons-title">Allocation Verification:</h4>
+                    <ul class="rec-checklist">
+                        <li><span class="check-icon">✓</span> Fast charger available</li>
+                        <li><span class="check-icon">✓</span> Transformer has capacity</li>
+                        <li><span class="check-icon">✓</span> Slot available</li>
+                        <li><span class="check-icon">✓</span> Suitable for requested charging</li>
+                    </ul>
+                </div>
+
+                <a href="/booking" class="btn btn-primary w-100 mt-4 text-center">
+                    Reserve Recommended Slot
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ─── 7. GRID MONITORING SECTION ────────────────────────────────────────── -->
+<section class="section section--alt" id="grid-monitoring" aria-label="Grid Monitoring">
+    <div class="container">
+        <div class="section-header text-center">
+            <p class="section-label">Real-Time Substation Telemetry</p>
+            <h2 class="section-title">Grid Monitoring</h2>
+            <p class="section-desc">
+                Simulated transformer status cards reflecting live load percentage and operational safety ratings.
+            </p>
+        </div>
+
+        <div class="transformers-grid" id="landing-transformers-list">
+            <!-- Transformer T01 -->
+            <div class="t-card">
+                <div class="t-card__header">
+                    <span class="t-card__id">Transformer T01</span>
+                    <span class="status-pill status-pill--normal">NORMAL</span>
+                </div>
+                <div class="t-card__body">
+                    <div class="t-card__metric">72%</div>
+                    <p class="t-card__subtitle">Substation Load</p>
+                    <div class="t-card__bar">
+                        <div class="t-card__fill t-card__fill--normal" style="width: 72%;"></div>
+                    </div>
+                    <div class="t-card__meta">
+                        <span>Draw: 108 kW</span>
+                        <span>Cap: 150 kW</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transformer T02 -->
+            <div class="t-card">
+                <div class="t-card__header">
+                    <span class="t-card__id">Transformer T02</span>
+                    <span class="status-pill status-pill--warning">WARNING</span>
+                </div>
+                <div class="t-card__body">
+                    <div class="t-card__metric">88%</div>
+                    <p class="t-card__subtitle">Substation Load</p>
+                    <div class="t-card__bar">
+                        <div class="t-card__fill t-card__fill--warning" style="width: 88%;"></div>
+                    </div>
+                    <div class="t-card__meta">
+                        <span>Draw: 141 kW</span>
+                        <span>Cap: 160 kW</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transformer T03 -->
+            <div class="t-card">
+                <div class="t-card__header">
+                    <span class="t-card__id">Transformer T03</span>
+                    <span class="status-pill status-pill--normal">NORMAL</span>
+                </div>
+                <div class="t-card__body">
+                    <div class="t-card__metric">51%</div>
+                    <p class="t-card__subtitle">Substation Load</p>
+                    <div class="t-card__bar">
+                        <div class="t-card__fill t-card__fill--normal" style="width: 51%;"></div>
+                    </div>
+                    <div class="t-card__meta">
+                        <span>Draw: 41 kW</span>
+                        <span>Cap: 80 kW</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ─── 8. STATION PREVIEW ────────────────────────────────────────────────── -->
+<section class="section" id="station-preview" aria-label="Charging Station Discovery">
+    <div class="container">
+        <div class="flex-between mb-8 flex-wrap gap-4 align-end">
+            <div>
+                <p class="section-label">Station Discovery</p>
+                <h2 class="section-title mb-1">Charging Stations Preview</h2>
+                <p class="section-desc">Browse real-time bay availability and connected load at prime hub locations.</p>
+            </div>
+            <a href="/stations" class="btn btn-outline" id="browse-all-stations-btn">View All Stations →</a>
+        </div>
+
+        <div class="stations-preview-grid" id="landing-stations-preview">
+            <!-- Station 1 -->
+            <div class="station-preview-card">
+                <div class="sp-card__header">
+                    <div>
+                        <h3 class="sp-card__title">Greenfield Hub</h3>
+                        <p class="sp-card__loc">Greenfield District, Sector 4</p>
+                    </div>
+                    <span class="badge-status-active">Active</span>
+                </div>
+                <div class="sp-card__specs">
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Available Slots</span>
+                        <span class="sp-spec__val" id="sp-avail-001">4 / 6 Free</span>
+                    </div>
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Fast Chargers</span>
+                        <span class="sp-spec__val">2 DC (50 kW)</span>
+                    </div>
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Current Grid Load</span>
+                        <span class="sp-spec__val">48.5 / 120 kW (40%)</span>
+                    </div>
+                </div>
+                <a href="/stations/details?id=station-001" class="btn btn-primary w-100 text-center">View Station</a>
+            </div>
+
+            <!-- Station 2 -->
+            <div class="station-preview-card">
+                <div class="sp-card__header">
+                    <div>
+                        <h3 class="sp-card__title">Eastpark Charge Point</h3>
+                        <p class="sp-card__loc">Eastpark Business Zone</p>
+                    </div>
+                    <span class="badge-status-active">Active</span>
+                </div>
+                <div class="sp-card__specs">
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Available Slots</span>
+                        <span class="sp-spec__val" id="sp-avail-002">4 / 8 Free</span>
+                    </div>
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Fast Chargers</span>
+                        <span class="sp-spec__val">3 DC (50 kW)</span>
+                    </div>
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Current Grid Load</span>
+                        <span class="sp-spec__val">91.0 / 160 kW (57%)</span>
+                    </div>
+                </div>
+                <a href="/stations/details?id=station-002" class="btn btn-primary w-100 text-center">View Station</a>
+            </div>
+
+            <!-- Station 3 -->
+            <div class="station-preview-card">
+                <div class="sp-card__header">
+                    <div>
+                        <h3 class="sp-card__title">Westside Depot</h3>
+                        <p class="sp-card__loc">Westside Industrial Area</p>
+                    </div>
+                    <span class="badge-status-active">Active</span>
+                </div>
+                <div class="sp-card__specs">
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Available Slots</span>
+                        <span class="sp-spec__val" id="sp-avail-003">3 / 4 Free</span>
+                    </div>
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Fast Chargers</span>
+                        <span class="sp-spec__val">1 DC (50 kW)</span>
+                    </div>
+                    <div class="sp-spec">
+                        <span class="sp-spec__label">Current Grid Load</span>
+                        <span class="sp-spec__val">15.0 / 80 kW (19%)</span>
+                    </div>
+                </div>
+                <a href="/stations/details?id=station-003" class="btn btn-primary w-100 text-center">View Station</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ─── 9. STATISTICS SECTION ────────────────────────────────────────────── -->
+<section class="section section--alt" id="stats" aria-label="Grid Statistics">
+    <div class="container">
+        <div class="section-header text-center">
+            <p class="section-label">Simulated Network Scale</p>
+            <h2 class="section-title">Grid Metrics &amp; Operational Scale</h2>
+            <p class="section-desc">
+                High-level operational stats from our connected IoT charging grid simulation.
+            </p>
+        </div>
+
+        <div class="stats-counter-grid">
+            <div class="stat-card-custom">
+                <span class="stat-num" id="stat-count-stations">12</span>
+                <span class="stat-name">Stations</span>
+                <p class="stat-sub">Geographically distributed hubs</p>
+            </div>
+            <div class="stat-card-custom">
+                <span class="stat-num" id="stat-count-slots">60</span>
+                <span class="stat-name">Charging Slots</span>
+                <p class="stat-sub">Level 2 AC &amp; Level 3 Fast DC</p>
+            </div>
+            <div class="stat-card-custom">
+                <span class="stat-num" id="stat-count-transformers">18</span>
+                <span class="stat-name">Transformers</span>
+                <p class="stat-sub">Monitored distribution substations</p>
+            </div>
+            <div class="stat-card-custom">
+                <span class="stat-num" id="stat-count-bookings">74</span>
+                <span class="stat-name">Simulated Bookings</span>
+                <p class="stat-sub">Algorithmic allocations executed</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Styles {
+<style>
+    /* ══════════════════════════════════════════════════════════════════════════
+       LANDING PAGE CUSTOM STYLES
+       Strictly adhering to our 6-color palette:
+       #2D4354 (Navy/Slate) · #73766A (Olive/Muted) · #FED7A5 (Cream Accent)
+       #9E6752 (Rust Accent) · #534145 (Deep Wine) · #20212B (Charcoal Base)
+       ══════════════════════════════════════════════════════════════════════════ */
+
+    .section--alt {
+        background-color: var(--bg-card-alt);
+        border-top: 1px solid var(--border-color);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .badge-custom {
+        display: inline-block;
+        padding: var(--space-1) var(--space-3);
+        background-color: rgba(115, 118, 106, 0.15);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-full);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    [data-theme="dark"] .badge-custom {
+        background-color: rgba(115, 118, 106, 0.25);
+        color: var(--clr-cream);
+        border-color: rgba(254, 215, 165, 0.15);
+    }
+
+    /* ─── 2. Hero Section ─────────────────────────────────────────────────── */
+    .hero-section {
+        padding-top: calc(var(--nav-height) + var(--space-12));
+        padding-bottom: var(--space-16);
+        background: linear-gradient(180deg, var(--bg-page) 0%, var(--bg-card-alt) 100%);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .hero-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: var(--space-10);
+        align-items: center;
+    }
+
+    .hero-heading {
+        font-family: var(--font-display);
+        font-size: 2.75rem;
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--text-primary);
+        margin-bottom: var(--space-4);
+        letter-spacing: -0.02em;
+    }
+
+    .hero-heading--accent {
+        color: var(--clr-accent);
+    }
+
+    .hero-lead {
+        font-size: 1.125rem;
+        line-height: 1.65;
+        color: var(--text-secondary);
+        max-width: 52ch;
+        margin-bottom: var(--space-6);
+    }
+
+    .hero-cta-group {
+        display: flex;
+        gap: var(--space-3);
+        flex-wrap: wrap;
+    }
+
+    /* Hero Telemetry Card (EV -> Station -> Grid) */
+    .hero-visual-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-md);
+    }
+
+    .flow-pill-header {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding-bottom: var(--space-4);
+        margin-bottom: var(--space-4);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--clr-accent);
+        box-shadow: 0 0 6px var(--clr-accent);
+        animation: telemetryPulse 2s infinite ease-in-out;
+    }
+
+    @@keyframes telemetryPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .flow-pill-title {
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+    }
+
+    .telemetry-flow {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .telemetry-node {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        padding: var(--space-3) var(--space-4);
+        background-color: var(--bg-card-alt);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        transition: border-color var(--transition-fast);
+    }
+
+    .telemetry-node--active {
+        border-color: var(--clr-accent);
+        background-color: rgba(158, 103, 82, 0.06);
+    }
+
+    [data-theme="dark"] .telemetry-node--active {
+        background-color: rgba(158, 103, 82, 0.15);
+    }
+
+    .node-icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: var(--radius-sm);
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .node-tag {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--clr-accent);
+        display: block;
+    }
+
+    .node-name {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .node-meta {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    .telemetry-arrow {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-block: -2px;
+        color: var(--clr-accent);
+        font-size: 0.65rem;
+    }
+
+    .arrow-line {
+        width: 2px;
+        height: 10px;
+        background-color: var(--clr-accent);
+        opacity: 0.6;
+    }
+
+    /* ─── 3. Problem Section ──────────────────────────────────────────────── */
+    .problem-flow-grid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin-top: var(--space-8);
+        flex-wrap: wrap;
+    }
+
+    .problem-card {
+        flex: 1;
+        min-width: 220px;
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: var(--space-5);
+        position: relative;
+        box-shadow: var(--shadow-sm);
+        transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .problem-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+    }
+
+    .problem-card--alert {
+        border-color: rgba(158, 103, 82, 0.4);
+        background-color: rgba(158, 103, 82, 0.04);
+    }
+
+    [data-theme="dark"] .problem-card--alert {
+        background-color: rgba(158, 103, 82, 0.12);
+        border-color: rgba(158, 103, 82, 0.5);
+    }
+
+    .problem-card__step {
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--clr-accent);
+        margin-bottom: var(--space-2);
+    }
+
+    .problem-card__icon {
+        font-size: 1.5rem;
+        margin-bottom: var(--space-2);
+    }
+
+    .problem-card__title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: var(--space-2);
+    }
+
+    .problem-card__desc {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        line-height: 1.55;
+        margin: 0;
+    }
+
+    .problem-arrow {
+        font-size: 1.25rem;
+        color: var(--clr-accent);
+        opacity: 0.7;
+        font-weight: 700;
+    }
+
+    /* ─── 4. How It Works ─────────────────────────────────────────────────── */
+    .workflow-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-6);
+        margin-top: var(--space-8);
+    }
+
+    .workflow-step-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-sm);
+        transition: transform var(--transition-fast), border-color var(--transition-fast);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .workflow-step-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--clr-accent);
+    }
+
+    .workflow-num {
+        font-family: var(--font-display);
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--clr-accent);
+        margin-bottom: var(--space-3);
+    }
+
+    .workflow-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: var(--space-2);
+    }
+
+    .workflow-desc {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        line-height: 1.55;
+        margin: 0;
+    }
+
+    /* ─── 5. Feature Section ──────────────────────────────────────────────── */
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-6);
+        margin-top: var(--space-8);
+    }
+
+    .feature-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-sm);
+        transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .feature-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+    }
+
+    .feature-icon {
+        font-size: 1.75rem;
+        margin-bottom: var(--space-3);
+    }
+
+    .feature-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: var(--space-2);
+    }
+
+    .feature-desc {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        line-height: 1.55;
+        margin: 0;
+    }
+
+    /* ─── 6. Smart Allocation Section ─────────────────────────────────────── */
+    .allocation-showcase {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-8);
+        align-items: center;
+        margin-top: var(--space-8);
+    }
+
+    .pipeline-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .pipeline-heading {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: var(--space-5);
+    }
+
+    .pipeline-steps {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .pipeline-item {
+        display: flex;
+        gap: var(--space-3);
+        align-items: flex-start;
+    }
+
+    .pipeline-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background-color: var(--clr-olive);
+        margin-top: 4px;
+        flex-shrink: 0;
+    }
+
+    .pipeline-dot--active {
+        background-color: var(--clr-accent);
+        box-shadow: 0 0 6px var(--clr-accent);
+    }
+
+    .pipeline-text strong {
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        display: block;
+        line-height: 1.2;
+    }
+
+    .pipeline-text p {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: 2px 0 0 0;
+    }
+
+    .pipeline-connector {
+        width: 2px;
+        height: 16px;
+        background-color: var(--border-color);
+        margin-left: 4px;
+        margin-block: 2px;
+    }
+
+    .pipeline-item--highlight {
+        padding: var(--space-2) var(--space-3);
+        background-color: rgba(158, 103, 82, 0.08);
+        border-radius: var(--radius-sm);
+        margin-top: 2px;
+    }
+
+    [data-theme="dark"] .pipeline-item--highlight {
+        background-color: rgba(158, 103, 82, 0.2);
+    }
+
+    .recommendation-card {
+        background-color: var(--bg-card);
+        border: 2px solid var(--clr-accent);
+        border-radius: var(--radius-lg);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-md);
+        position: relative;
+    }
+
+    .rec-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        background-color: var(--clr-accent);
+        color: #FFFFFF;
+        padding: var(--space-1) var(--space-3);
+        border-radius: var(--radius-full);
+        margin-bottom: var(--space-3);
+    }
+
+    .rec-station {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: var(--space-4);
+    }
+
+    .rec-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-3);
+        background-color: var(--bg-card-alt);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: var(--space-3);
+        margin-bottom: var(--space-4);
+    }
+
+    .rec-metric__label {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        display: block;
+    }
+
+    .rec-metric__val {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .rec-progress-wrap {
+        margin-bottom: var(--space-5);
+    }
+
+    .rec-progress-bar {
+        height: 6px;
+        background-color: var(--border-color);
+        border-radius: var(--radius-full);
+        overflow: hidden;
+    }
+
+    .rec-progress-fill {
+        height: 100%;
+        background-color: var(--clr-olive);
+        border-radius: var(--radius-full);
+    }
+
+    .rec-reasons-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-secondary);
+        margin-bottom: var(--space-2);
+    }
+
+    .rec-checklist {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .rec-checklist li {
+        font-size: 0.85rem;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .check-icon {
+        color: var(--clr-olive);
+        font-weight: 700;
+    }
+
+    /* ─── 7. Grid Monitoring Section ──────────────────────────────────────── */
+    .transformers-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-6);
+        margin-top: var(--space-8);
+    }
+
+    .t-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-sm);
+        transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .t-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+    }
+
+    .t-card__header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--space-4);
+    }
+
+    .t-card__id {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    /* Accessible Palette-derived status pills */
+    .status-pill {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 2px var(--space-2);
+        border-radius: var(--radius-sm);
+    }
+
+    .status-pill--normal {
+        background-color: rgba(115, 118, 106, 0.15);
+        color: var(--clr-navy);
+        border: 1px solid rgba(115, 118, 106, 0.3);
+    }
+
+    [data-theme="dark"] .status-pill--normal {
+        background-color: rgba(115, 118, 106, 0.25);
+        color: var(--clr-cream);
+        border-color: rgba(115, 118, 106, 0.4);
+    }
+
+    .status-pill--warning {
+        background-color: rgba(254, 215, 165, 0.35);
+        color: var(--clr-brown);
+        border: 1px solid rgba(158, 103, 82, 0.4);
+    }
+
+    [data-theme="dark"] .status-pill--warning {
+        background-color: rgba(158, 103, 82, 0.25);
+        color: var(--clr-cream);
+        border-color: rgba(158, 103, 82, 0.45);
+    }
+
+    .t-card__metric {
+        font-family: var(--font-display);
+        font-size: 2.25rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1;
+        margin-bottom: var(--space-1);
+    }
+
+    .t-card__subtitle {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: var(--space-4);
+    }
+
+    .t-card__bar {
+        height: 6px;
+        background-color: var(--border-color);
+        border-radius: var(--radius-full);
+        overflow: hidden;
+        margin-bottom: var(--space-3);
+    }
+
+    .t-card__fill {
+        height: 100%;
+        border-radius: var(--radius-full);
+        transition: width 0.4s ease;
+    }
+
+    .t-card__fill--normal {
+        background-color: var(--clr-olive);
+    }
+
+    .t-card__fill--warning {
+        background-color: var(--clr-accent);
+    }
+
+    .t-card__meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    /* ─── 8. Station Preview ──────────────────────────────────────────────── */
+    .stations-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-6);
+    }
+
+    .station-preview-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .station-preview-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+    }
+
+    .sp-card__header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: var(--space-4);
+    }
+
+    .sp-card__title {
+        font-size: 1.15rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 2px;
+    }
+
+    .sp-card__loc {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    .badge-status-active {
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 2px var(--space-2);
+        background-color: rgba(115, 118, 106, 0.15);
+        color: var(--clr-navy);
+        border: 1px solid rgba(115, 118, 106, 0.3);
+        border-radius: var(--radius-sm);
+    }
+
+    [data-theme="dark"] .badge-status-active {
+        background-color: rgba(115, 118, 106, 0.25);
+        color: var(--clr-cream);
+        border-color: rgba(115, 118, 106, 0.4);
+    }
+
+    .sp-card__specs {
+        background-color: var(--bg-card-alt);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: var(--space-3);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        margin-bottom: var(--space-5);
+    }
+
+    .sp-spec {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.82rem;
+    }
+
+    .sp-spec__label {
+        color: var(--text-muted);
+    }
+
+    .sp-spec__val {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    /* ─── 9. Statistics Section ───────────────────────────────────────────── */
+    .stats-counter-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-5);
+        margin-top: var(--space-8);
+    }
+
+    .stat-card-custom {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-sm);
+        text-align: center;
+    }
+
+    .stat-num {
+        font-family: var(--font-display);
+        font-size: 2.75rem;
+        font-weight: 700;
+        color: var(--clr-accent);
+        line-height: 1;
+        display: block;
+        margin-bottom: var(--space-2);
+    }
+
+    .stat-name {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: block;
+        margin-bottom: var(--space-1);
+    }
+
+    .stat-sub {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    /* ─── Responsive Queries ──────────────────────────────────────────────── */
+    @@media (max-width: 1024px) {
+        .hero-grid { grid-template-columns: 1fr; gap: var(--space-8); }
+        .hero-heading { font-size: 2.3rem; }
+        .workflow-grid { grid-template-columns: repeat(2, 1fr); }
+        .features-grid { grid-template-columns: repeat(2, 1fr); }
+        .allocation-showcase { grid-template-columns: 1fr; }
+        .stats-counter-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @@media (max-width: 768px) {
+        .problem-flow-grid { flex-direction: column; align-items: stretch; }
+        .problem-arrow { text-align: center; transform: rotate(90deg); margin-block: -4px; }
+        .workflow-grid { grid-template-columns: 1fr; }
+        .features-grid { grid-template-columns: 1fr; }
+        .transformers-grid { grid-template-columns: 1fr; }
+        .stations-preview-grid { grid-template-columns: 1fr; }
+        .stats-counter-grid { grid-template-columns: 1fr; }
+    }
+</style>
+}
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    // Dynamically update available slot numbers on Station Preview cards if stations are in localStorage
+    var s1 = data.getStationById('station-001');
+    if (s1) {
+        var free1 = data.getAvailableSlotCount('station-001');
+        var el1 = document.getElementById('sp-avail-001');
+        if (el1) el1.textContent = free1 + ' / ' + s1.totalSlots + ' Free';
+    }
+
+    var s2 = data.getStationById('station-002');
+    if (s2) {
+        var free2 = data.getAvailableSlotCount('station-002');
+        var el2 = document.getElementById('sp-avail-002');
+        if (el2) el2.textContent = free2 + ' / ' + s2.totalSlots + ' Free';
+    }
+
+    var s3 = data.getStationById('station-003');
+    if (s3) {
+        var free3 = data.getAvailableSlotCount('station-003');
+        var el3 = document.getElementById('sp-avail-003');
+        if (el3) el3.textContent = free3 + ' / ' + s3.totalSlots + ' Free';
+    }
+});
+</script>
+}

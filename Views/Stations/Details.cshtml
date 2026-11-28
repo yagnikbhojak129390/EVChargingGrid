@@ -1,0 +1,157 @@
+@{
+    ViewData["Title"] = "Station Details";
+    var stationId = ViewBag.StationId as string;
+}
+
+<section class="section-sm">
+    <div class="container">
+        <div id="station-detail-container">
+            <p class="text-muted">Loading station telemetry...</p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    var container = document.getElementById('station-detail-container');
+    
+    // Resolve stationId from Razor ViewBag or current URL query/path
+    var stationId = "@Html.Raw(stationId)";
+    if (!stationId) {
+        var params = new URLSearchParams(window.location.search);
+        stationId = params.get('id');
+    }
+    if (!stationId) {
+        var pathParts = window.location.pathname.split('/');
+        stationId = pathParts[pathParts.length - 1];
+    }
+
+    var station = data.getStationById(stationId);
+    if (!station) {
+        container.innerHTML = '<div class="alert alert-warning card p-6">' +
+            '<h3 class="mb-2">Station Not Found</h3>' +
+            '<p class="text-muted mb-4">The requested charging hub identifier does not exist or has been removed.</p>' +
+            '<a href="/stations" class="btn btn-outline btn-sm">← Back to Stations Directory</a>' +
+        '</div>';
+        return;
+    }
+
+    var transformer = data.getTransformerById(station.transformerId);
+    var slots = data.getSlotsByStation(station.id);
+    var availableCount = data.getAvailableSlotCount(station.id);
+    var loadPct = station.maxCapacityKw > 0 ? Math.round((station.currentLoadKw / station.maxCapacityKw) * 100) : 0;
+    var statusBadge = station.status === 'Active' ? 'badge-success' : 'badge-danger';
+
+    var html =
+        '<div class="mb-6">' +
+            '<a href="/stations" class="text-xs text-muted mb-3 d-inline-block hover-underline">← Back to Stations Directory</a>' +
+            '<div class="flex-between flex-wrap gap-4 align-center">' +
+                '<div>' +
+                    '<h1 style="font-size:2rem;" class="mb-1">' + station.name + '</h1>' +
+                    '<p class="text-muted mb-0">📍 ' + (station.address || station.location) + '</p>' +
+                '</div>' +
+                '<span class="badge ' + statusBadge + '" style="font-size:0.85rem; padding:4px 12px;">' + station.status + '</span>' +
+            '</div>' +
+        '</div>' +
+
+        '<!-- Technical Metadata Cards -->' +
+        '<div class="grid grid-3 gap-6 mb-8">' +
+            '<!-- Station Profile -->' +
+            '<div class="card p-6">' +
+                '<h3 style="font-size:1.1rem;" class="mb-3">Station Profile</h3>' +
+                '<p class="text-xs text-muted mb-4">' + (station.description || 'Urban EV charging hub.') + '</p>' +
+                '<div class="flex-between text-xs py-2" style="border-top:1px solid var(--border-color);">' +
+                    '<span class="text-muted">Available Bays</span>' +
+                    '<span class="fw-700 ' + (availableCount > 0 ? 'text-success' : 'text-danger') + '">' + availableCount + ' / ' + station.totalSlots + ' Available</span>' +
+                '</div>' +
+                '<div class="flex-between text-xs py-2" style="border-top:1px solid var(--border-color);">' +
+                    '<span class="text-muted">Connector Types</span>' +
+                    '<span class="fw-600">CCS 2 · Type 2 AC · CHAdeMO</span>' +
+                '</div>' +
+            '</div>' +
+
+            '<!-- Transformer Substation -->' +
+            '<div class="card p-6">' +
+                '<div class="flex-between mb-2">' +
+                    '<h3 style="font-size:1.1rem;" class="mb-0">Upstream Transformer</h3>' +
+                    '<span class="badge ' + (transformer && transformer.status === 'Warning' ? 'badge-warning' : 'badge-success') + '">' + (transformer ? transformer.status : 'Normal') + '</span>' +
+                '</div>' +
+                '<p class="text-xs text-muted mb-3">' + (transformer ? transformer.name : 'Grid Substation') + ' (' + (transformer ? transformer.location : 'Distribution Feed') + ')</p>' +
+                '<div class="flex-between text-xs mb-1">' +
+                    '<span class="text-muted">Substation Draw</span>' +
+                    '<span class="fw-600 font-mono">' + (transformer ? transformer.currentLoadKw : station.currentLoadKw) + ' / ' + (transformer ? transformer.capacityKw : station.maxCapacityKw) + ' kW</span>' +
+                '</div>' +
+                '<div class="progress-bar-wrap mb-2" style="height:6px; background:var(--border-color); border-radius:3px; overflow:hidden;">' +
+                    '<div style="width:' + Math.min(loadPct, 100) + '%; height:100%; background:var(--clr-olive);"></div>' +
+                '</div>' +
+                '<div class="text-xs text-muted">Intelligent throttler safeguards transformer from peak surges.</div>' +
+            '</div>' +
+
+            '<!-- Capacity & Grid Load -->' +
+            '<div class="card p-6">' +
+                '<h3 style="font-size:1.1rem;" class="mb-3">Station Capacity Telemetry</h3>' +
+                '<div class="stat-value mb-1" style="font-size:2rem;">' + station.currentLoadKw + ' <span class="text-xs font-normal text-muted">kW</span></div>' +
+                '<p class="text-xs text-muted mb-3">Live draw across all active charging bays</p>' +
+                '<div class="flex-between text-xs py-2" style="border-top:1px solid var(--border-color);">' +
+                    '<span class="text-muted">Maximum Rated Capacity</span>' +
+                    '<span class="fw-600">' + station.maxCapacityKw + ' kW</span>' +
+                '</div>' +
+                '<div class="flex-between text-xs py-2" style="border-top:1px solid var(--border-color);">' +
+                    '<span class="text-muted">Remaining Headroom</span>' +
+                    '<span class="fw-600 font-mono text-success">' + Math.max(0, Math.round(station.maxCapacityKw - station.currentLoadKw)) + ' kW free</span>' +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+
+        '<!-- Charging Slots List -->' +
+        '<div class="card p-6">' +
+            '<div class="flex-between mb-4 flex-wrap gap-2">' +
+                '<div>' +
+                    '<h2 style="font-size:1.3rem;" class="mb-1">Individual Charging Slots</h2>' +
+                    '<p class="text-xs text-muted mb-0">Select an available slot to initiate an intelligent reservation.</p>' +
+                '</div>' +
+                '<span class="text-xs text-muted">' + slots.length + ' Total Bays Provisioned</span>' +
+            '</div>' +
+
+            '<div class="grid grid-2 gap-4" id="slots-grid-list">';
+
+    slots.forEach(function (slot) {
+        var isAvail = slot.status === 'Available';
+        var isOccupied = slot.status === 'Occupied' || slot.status === 'Charging';
+        var isMaintenance = slot.status === 'Offline' || slot.status === 'Maintenance';
+
+        var statusDisplay = isAvail ? 'AVAILABLE' : (isOccupied ? 'CHARGING' : 'MAINTENANCE');
+        var pillClass = isAvail ? 'badge-success' : (isOccupied ? 'badge-primary' : 'badge-danger');
+
+        var actionHtml = isAvail
+            ? '<a href="/booking?stationId=' + station.id + '&slotId=' + slot.id + '" class="btn btn-primary btn-sm">Book This Slot</a>'
+            : '<button class="btn btn-outline btn-sm" disabled style="opacity:0.6; cursor:not-allowed;">' + (isOccupied ? 'In Use' : 'Unavailable') + '</button>';
+
+        html +=
+            '<div class="p-4 card-alt flex-between align-center" style="border-radius:var(--radius-md); border:1px solid var(--border-color);">' +
+                '<div class="flex gap-3 align-center">' +
+                    '<div style="width:42px; height:42px; border-radius:var(--radius-sm); background:var(--bg-card); display:flex; align-items:center; justify-content:center; font-size:1.2rem; border:1px solid var(--border-color);">' +
+                        (slot.chargerType === 'Fast' ? '⚡' : '🔌') +
+                    '</div>' +
+                    '<div>' +
+                        '<div class="fw-700 text-sm">Slot ' + (slot.slotNumber < 10 ? '0' + slot.slotNumber : slot.slotNumber) + '</div>' +
+                        '<div class="text-xs text-muted">' + slot.chargerType + ' · ' + slot.powerKw + ' kW · ' + slot.connectorType + '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="flex gap-3 align-center">' +
+                    '<span class="badge ' + pillClass + '" style="font-size:0.72rem; padding:3px 8px; letter-spacing:0.04em;">' + statusDisplay + '</span>' +
+                    actionHtml +
+                '</div>' +
+            '</div>';
+    });
+
+    html += '</div></div>';
+    container.innerHTML = html;
+});
+</script>
+}

@@ -1,0 +1,157 @@
+@{
+    ViewData["Title"] = "Create Account";
+}
+
+<section class="auth-page section-sm">
+    <div class="container">
+        <div class="auth-card" style="max-width:540px;">
+            <div class="auth-card__header">
+                <div class="auth-card__icon" aria-hidden="true">⚡</div>
+                <h1 class="auth-card__title">Create Driver Account</h1>
+                <p class="auth-card__subtitle">Join EV GRID to book intelligent charging sessions and balance the power grid</p>
+            </div>
+
+            <div id="register-error"   class="alert alert-danger"  style="display:none" role="alert"></div>
+            <div id="register-success" class="alert alert-success" style="display:none" role="alert"></div>
+
+            <form id="register-form" novalidate>
+                <div class="grid-2 gap-4 mb-3">
+                    <div class="form-group">
+                        <label class="form-label" for="reg-fullname">Full Name *</label>
+                        <input class="form-control" type="text" id="reg-fullname" name="fullName"
+                               placeholder="e.g. Alex Morgan" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="reg-phone">Phone Number *</label>
+                        <input class="form-control" type="tel" id="reg-phone" name="phone"
+                               placeholder="+91 98765 43210" required />
+                    </div>
+                </div>
+
+                <div class="grid-2 gap-4 mb-3">
+                    <div class="form-group">
+                        <label class="form-label" for="reg-email">Email Address *</label>
+                        <input class="form-control" type="email" id="reg-email" name="email"
+                               placeholder="driver@example.com" required autocomplete="email" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="reg-password">Password *</label>
+                        <input class="form-control" type="password" id="reg-password" name="password"
+                               placeholder="Min. 6 characters" required minlength="6" autocomplete="new-password" />
+                    </div>
+                </div>
+
+                <div class="divider mb-4 mt-2"></div>
+                <p class="text-xs uppercase fw-700 text-muted mb-3" style="letter-spacing:0.06em;">Vehicle Details</p>
+
+                <div class="grid-2 gap-4 mb-3">
+                    <div class="form-group">
+                        <label class="form-label" for="reg-model">EV Model *</label>
+                        <input class="form-control" type="text" id="reg-model" name="evModel"
+                               placeholder="e.g. Tata Nexon EV, MG ZS EV" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="reg-plate">Vehicle Number *</label>
+                        <input class="form-control" type="text" id="reg-plate" name="vehicleNumber"
+                               placeholder="e.g. DL 01 EV 8899" required />
+                    </div>
+                </div>
+
+                <div class="form-group mb-5">
+                    <label class="form-label" for="reg-capacity">Battery Capacity (kWh) *</label>
+                    <input class="form-control" type="number" id="reg-capacity" name="batteryCapacity"
+                           placeholder="e.g. 40.5" min="10" max="150" step="0.5" value="40.5" required />
+                    <span class="form-hint">Used by the allocation engine to calculate charging duration and power requirements</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%" id="register-submit">
+                    Create Account &amp; Proceed to Login
+                </button>
+            </form>
+
+            <div class="auth-card__footer">
+                Already have an account?
+                <a href="/login" id="link-to-login">Sign in</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Styles {
+<style>
+    .auth-page { min-height: calc(100vh - var(--nav-height)); display: flex; align-items: center; }
+    .auth-card {
+        margin-inline: auto;
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-xl);
+        padding: var(--space-8);
+        box-shadow: var(--shadow-lg);
+    }
+    .auth-card__header { text-align: center; margin-bottom: var(--space-6); }
+    .auth-card__icon   { font-size: 2rem; margin-bottom: var(--space-2); }
+    .auth-card__title  { font-size: 1.5rem; margin-bottom: var(--space-2); }
+    .auth-card__subtitle { font-size: 0.875rem; color: var(--text-muted); }
+    .auth-card__footer { text-align: center; margin-top: var(--space-5); font-size: 0.875rem; color: var(--text-muted); }
+    .auth-card__footer a { color: var(--clr-accent); font-weight: 600; }
+</style>
+}
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('register-form');
+    var errorEl = document.getElementById('register-error');
+    var successEl = document.getElementById('register-success');
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        errorEl.style.display = 'none';
+        successEl.style.display = 'none';
+
+        var fullName = document.getElementById('reg-fullname').value.trim();
+        var phone = document.getElementById('reg-phone').value.trim();
+        var email = document.getElementById('reg-email').value.trim();
+        var password = document.getElementById('reg-password').value;
+        var evModel = document.getElementById('reg-model').value.trim();
+        var vehicleNumber = document.getElementById('reg-plate').value.trim();
+        var batteryCapacity = parseFloat(document.getElementById('reg-capacity').value);
+
+        // Client-side validation
+        if (!fullName || !phone || !email || !password || !evModel || !vehicleNumber || isNaN(batteryCapacity)) {
+            errorEl.textContent = 'Please fill in all required fields accurately.';
+            errorEl.style.display = '';
+            return;
+        }
+
+        if (password.length < 6) {
+            errorEl.textContent = 'Password must be at least 6 characters long.';
+            errorEl.style.display = '';
+            return;
+        }
+
+        var res = window.EVGrid.data.registerUser({
+            fullName: fullName,
+            phone: phone,
+            email: email,
+            password: password,
+            evModel: evModel,
+            vehicleNumber: vehicleNumber,
+            batteryCapacity: batteryCapacity
+        });
+
+        if (!res.success) {
+            errorEl.textContent = res.error;
+            errorEl.style.display = '';
+            return;
+        }
+
+        successEl.textContent = 'Account created successfully! Redirecting to login...';
+        successEl.style.display = '';
+        setTimeout(function () {
+            window.location.href = '/login?registered=1&email=' + encodeURIComponent(email);
+        }, 1500);
+    });
+});
+</script>
+}

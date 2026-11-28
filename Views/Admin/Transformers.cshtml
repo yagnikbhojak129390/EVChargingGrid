@@ -1,0 +1,139 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Transformer Load Management";
+}
+
+<div class="flex-between mb-6 flex-wrap gap-4">
+    <div>
+        <h1 style="font-size: 1.75rem;" class="mb-1">Transformer Load Management</h1>
+        <p class="text-muted">Monitor grid telemetry, simulate high-demand stress testing, and balance substation loads.</p>
+    </div>
+    <button class="btn btn-outline" id="reset-loads-btn">🔄 Reset Telemetry to Baseline</button>
+</div>
+
+<div id="transformer-alert" class="alert d-none mb-4" role="alert"></div>
+
+<!-- Transformer Cards Grid -->
+<div id="transformers-grid" class="grid grid-3 gap-6 mb-6">
+    <p class="text-muted">Loading transformer telemetry...</p>
+</div>
+
+<!-- Detailed Transformer Allocation Table -->
+<div class="card p-6">
+    <h2 style="font-size: 1.25rem;" class="mb-4">Substation Grid Configuration & Station Mapping</h2>
+    <div id="transformers-table-container" class="table-responsive">
+        <p class="text-muted">Loading data...</p>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    var alertBox = document.getElementById('transformer-alert');
+
+    renderTransformers();
+
+    document.getElementById('reset-loads-btn').addEventListener('click', function () {
+        var transformers = data.getTransformers();
+        transformers.forEach(function (t) {
+            // reset to reasonable 35-50% baseline
+            t.currentLoadKw = Math.round(t.capacityKw * 0.4);
+            data.updateTransformer(t);
+        });
+        showAlert('All transformer loads have been reset to safe baseline (40%).', 'info');
+        renderTransformers();
+    });
+
+    function showAlert(msg, type) {
+        alertBox.textContent = msg;
+        alertBox.className = 'alert alert-' + type + ' mb-4';
+        setTimeout(function () { alertBox.className = 'alert d-none mb-4'; }, 3500);
+    }
+
+    function renderTransformers() {
+        var transformers = data.getTransformers();
+        var stations = data.getStations();
+        var gridContainer = document.getElementById('transformers-grid');
+        var tableContainer = document.getElementById('transformers-table-container');
+
+        // Render Cards
+        var cardsHtml = '';
+        transformers.forEach(function (t) {
+            var pct = Math.round((t.currentLoadKw / t.capacityKw) * 100);
+            var statusBadge = pct > 85 ? 'badge-danger' : (pct > 70 ? 'badge-warning' : 'badge-success');
+            var statusText = pct > 85 ? 'Overload Risk' : (pct > 70 ? 'Heavy Load' : 'Normal');
+
+            cardsHtml += '<div class="card p-6">' +
+                '<div class="flex-between mb-2">' +
+                    '<h3 style="font-size: 1.15rem;" class="mb-0">' + t.name + '</h3>' +
+                    '<span class="badge ' + statusBadge + '">' + statusText + '</span>' +
+                '</div>' +
+                '<p class="text-xs text-muted mb-4">' + t.location + '</p>' +
+                '<div class="flex-between mb-1">' +
+                    '<span class="text-sm">Current Load</span>' +
+                    '<span class="text-sm fw-600 font-mono">' + t.currentLoadKw + ' / ' + t.capacityKw + ' kW (' + pct + '%)</span>' +
+                '</div>' +
+                '<div class="progress-bar-wrap mb-4" style="height:8px;background:var(--border-color);border-radius:4px;overflow:hidden">' +
+                    '<div style="width:' + Math.min(pct, 100) + '%;height:100%;background:' + (pct > 85 ? 'var(--clr-danger)' : (pct > 70 ? 'var(--clr-warning)' : 'var(--clr-accent)')) + ';transition:width 0.3s ease;"></div>' +
+                '</div>' +
+                '<div class="p-3 card-alt mb-4" style="border-radius:var(--radius-sm)">' +
+                    '<div class="text-xs fw-600 mb-1">Adjust Load Simulation:</div>' +
+                    '<input type="range" class="form-range w-100 load-slider" data-id="' + t.id + '" min="0" max="' + (t.capacityKw * 1.2) + '" step="5" value="' + t.currentLoadKw + '" />' +
+                    '<div class="flex-between text-xs text-muted mt-1">' +
+                        '<span>0 kW</span>' +
+                        '<span>Max: ' + t.capacityKw + ' kW</span>' +
+                        '<span class="text-danger">Overload >' + Math.round(t.capacityKw * 0.85) + ' kW</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="text-xs text-muted">' +
+                    '<strong>Connected Stations: </strong>' +
+                    stations.filter(function (s) { return s.transformerId === t.id; }).map(function (s) { return s.name; }).join(', ') +
+                '</div>' +
+            '</div>';
+        });
+        gridContainer.innerHTML = cardsHtml;
+
+        // Render Table
+        var tableHtml = '<table class="table"><thead><tr>' +
+            '<th>Transformer Substation</th><th>Location</th><th>Total Rating</th><th>Live Draw</th><th>Headroom</th><th>Smart Allocation Policy</th>' +
+            '</tr></thead><tbody>';
+
+        transformers.forEach(function (t) {
+            var headroom = Math.max(0, t.capacityKw - t.currentLoadKw);
+            var pct = Math.round((t.currentLoadKw / t.capacityKw) * 100);
+            var policy = pct > 85 ? '<span class="text-danger fw-600">Throttling New Bookings</span>' :
+                         (pct > 70 ? '<span class="text-warning fw-600">Prioritizing AC Normal Chargers</span>' :
+                         '<span class="text-success fw-600">Full Unrestricted Fast Charging</span>');
+
+            tableHtml += '<tr>' +
+                '<td class="fw-600">' + t.name + '</td>' +
+                '<td>' + t.location + '</td>' +
+                '<td>' + t.capacityKw + ' kW</td>' +
+                '<td class="font-mono">' + t.currentLoadKw + ' kW (' + pct + '%)</td>' +
+                '<td class="font-mono text-muted">' + headroom + ' kW</td>' +
+                '<td>' + policy + '</td>' +
+            '</tr>';
+        });
+        tableHtml += '</tbody></table>';
+        tableContainer.innerHTML = tableHtml;
+
+        // Attach slider change events
+        gridContainer.querySelectorAll('.load-slider').forEach(function (slider) {
+            slider.addEventListener('input', function () {
+                var tid = this.getAttribute('data-id');
+                var val = parseFloat(this.value);
+                var t = data.getTransformerById(tid);
+                if (t) {
+                    t.currentLoadKw = val;
+                    data.updateTransformer(t);
+                    renderTransformers();
+                }
+            });
+        });
+    }
+});
+</script>
+}

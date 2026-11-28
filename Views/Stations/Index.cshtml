@@ -1,0 +1,144 @@
+@{
+    ViewData["Title"] = "Charging Stations";
+}
+
+<section class="section-sm">
+    <div class="container">
+        <!-- Header & Simple Filters -->
+        <div class="flex-between mb-8 flex-wrap gap-4 align-end">
+            <div>
+                <p class="section-label">Network Directory</p>
+                <h1 style="font-size: 1.85rem;" class="mb-1">Charging Stations</h1>
+                <p class="text-muted">Real-time availability, charger power specs, and connected transformer telemetry.</p>
+            </div>
+            <!-- Filter Pills -->
+            <div class="flex gap-2 flex-wrap" role="group" aria-label="Filter stations">
+                <button class="btn btn-sm btn-primary filter-btn active" data-filter="all">All</button>
+                <button class="btn btn-sm btn-outline filter-btn" data-filter="available">Available Slots</button>
+                <button class="btn btn-sm btn-outline filter-btn" data-filter="fast">Fast Charging</button>
+                <button class="btn btn-sm btn-outline filter-btn" data-filter="highload">High Load (&gt;60%)</button>
+            </div>
+        </div>
+
+        <!-- Station Cards Grid -->
+        <div class="grid grid-3 gap-6" id="stations-cards-container">
+            <p class="text-muted">Loading network hubs...</p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var data = window.EVGrid && window.EVGrid.data;
+    if (!data) return;
+
+    var container = document.getElementById('stations-cards-container');
+    var activeFilter = 'all';
+
+    renderStations();
+
+    // Filter pill events
+    document.querySelectorAll('.filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('.filter-btn').forEach(function (b) {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline');
+            });
+            this.classList.remove('btn-outline');
+            this.classList.add('btn-primary', 'active');
+
+            activeFilter = this.getAttribute('data-filter');
+            renderStations();
+        });
+    });
+
+    function renderStations() {
+        var stations = data.getStations();
+
+        // Apply simple filtering
+        var filtered = stations.filter(function (s) {
+            var freeSlots = data.getAvailableSlotCount(s.id);
+            var loadPct = s.maxCapacityKw > 0 ? Math.round((s.currentLoadKw / s.maxCapacityKw) * 100) : 0;
+
+            if (activeFilter === 'available') {
+                return freeSlots > 0 && s.status === 'Active';
+            }
+            if (activeFilter === 'fast') {
+                return s.fastChargerCount > 0 && s.status === 'Active';
+            }
+            if (activeFilter === 'highload') {
+                return loadPct >= 60;
+            }
+            return true; // 'all'
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = '<div class="py-12 text-center text-muted col-span-3 card p-8"><p class="mb-2">No stations found matching the "' + activeFilter + '" criteria.</p><button class="btn btn-outline btn-sm reset-filter-btn">Show All Stations</button></div>';
+            var resetBtn = container.querySelector('.reset-filter-btn');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', function () {
+                    var allBtn = document.querySelector('.filter-btn[data-filter="all"]');
+                    if (allBtn) allBtn.click();
+                });
+            }
+            return;
+        }
+
+        var html = filtered.map(function (s) {
+            var freeSlots = data.getAvailableSlotCount(s.id);
+            var transformer = data.getTransformerById(s.transformerId);
+            var loadPct = s.maxCapacityKw > 0 ? Math.round((s.currentLoadKw / s.maxCapacityKw) * 100) : 0;
+            var isHealthy = loadPct < 75;
+            var isCritical = loadPct >= 85;
+
+            var statusBadge = s.status === 'Active' ? 'badge-success' : 'badge-danger';
+            var loadBarColor = isCritical ? 'var(--clr-accent)' : (isHealthy ? 'var(--clr-olive)' : 'var(--clr-warning)');
+
+            return '<div class="card p-6 flex-column justify-between" style="border: 1px solid var(--border-color);">' +
+                '<div>' +
+                    '<div class="flex-between mb-2">' +
+                        '<h3 style="font-size:1.25rem;" class="mb-0">' + s.name + '</h3>' +
+                        '<span class="badge ' + statusBadge + '">' + s.status + '</span>' +
+                    '</div>' +
+                    '<p class="text-xs text-muted mb-4">📍 ' + s.location + '</p>' +
+
+                    '<div class="grid grid-3 gap-2 p-3 card-alt mb-4 text-center" style="border-radius:var(--radius-sm); border:1px solid var(--border-color);">' +
+                        '<div>' +
+                            '<span class="text-xs text-muted d-block">Available</span>' +
+                            '<span class="fw-700 text-sm ' + (freeSlots > 0 ? 'text-success' : 'text-danger') + '">' + freeSlots + ' / ' + s.totalSlots + '</span>' +
+                        '</div>' +
+                        '<div>' +
+                            '<span class="text-xs text-muted d-block">Fast DC</span>' +
+                            '<span class="fw-700 text-sm">' + s.fastChargerCount + '</span>' +
+                        '</div>' +
+                        '<div>' +
+                            '<span class="text-xs text-muted d-block">Normal AC</span>' +
+                            '<span class="fw-700 text-sm">' + s.normalChargerCount + '</span>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="mb-5">' +
+                        '<div class="flex-between text-xs mb-1">' +
+                            '<span class="text-muted">Current Transformer Load</span>' +
+                            '<span class="fw-600 font-mono">' + s.currentLoadKw + ' / ' + s.maxCapacityKw + ' kW (' + loadPct + '%)</span>' +
+                        '</div>' +
+                        '<div class="progress-bar-wrap" style="height:6px; background:var(--border-color); border-radius:3px; overflow:hidden;">' +
+                            '<div style="width:' + Math.min(loadPct, 100) + '%; height:100%; background:' + loadBarColor + '; transition:width 0.3s ease;"></div>' +
+                        '</div>' +
+                        '<div class="text-xs text-muted mt-1 font-mono">' + (transformer ? transformer.name : 'Connected Substation') + '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="flex gap-2 pt-3" style="border-top:1px solid var(--border-color);">' +
+                    '<a href="/stations/details?id=' + s.id + '" class="btn btn-outline btn-sm w-100 text-center">View Details</a>' +
+                    '<a href="/booking?stationId=' + s.id + '" class="btn btn-primary btn-sm w-100 text-center">Book Slot</a>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        container.innerHTML = html;
+    }
+});
+</script>
+}
